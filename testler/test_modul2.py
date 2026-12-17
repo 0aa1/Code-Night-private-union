@@ -107,6 +107,27 @@ def test_2_3_hatali_istekler(istemci):
     assert istemci.get("/api/rota?kaynak=K06&arac=4x4").status_code == 400
 
 
+def test_2_3_dereboyundan_gece_sadece_4x4_ulasir(istemci):
+    sorgu = {"kaynak": "K05", "saat": "03"}
+    cevap = istemci.get("/api/rota", params={**sorgu, "arac": "4x4"})
+    assert cevap.status_code == 200
+    sonuc = cevap.json()
+    assert (sonuc["sonuc"], sonuc["hastane"], sonuc["maliyet"]) == ("ULAŞILDI", "HIZ", 13.5)
+
+    cevap = istemci.get("/api/rota", params={**sorgu, "arac": "standart"})
+    assert cevap.status_code == 200
+    sonuc = cevap.json()
+    assert (sonuc["sonuc"], sonuc["hastane"], sonuc["maliyet"]) == ("ULAŞILAMAZ", None, None)
+
+
+def test_2_3_dereboyundan_ogle_iki_arac_da_ulasir(istemci):
+    for arac in ("4x4", "standart"):
+        cevap = istemci.get("/api/rota", params={"kaynak": "K05", "arac": arac, "saat": "12"})
+        assert cevap.status_code == 200
+        sonuc = cevap.json()
+        assert (sonuc["sonuc"], sonuc["hastane"], sonuc["maliyet"]) == ("ULAŞILDI", "HIZ", 9)
+
+
 # ---------- 2.1 Hava ----------
 @pytest.mark.parametrize("adres", ["/hava", "/api/hava"])
 @pytest.mark.parametrize("saat", ["05", "5", "05:00"])
