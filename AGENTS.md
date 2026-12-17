@@ -1,6 +1,6 @@
 # Kış Kalkanı (takım: Private Union)
 
-Bitlis köylerini ve yollarını tanıyan, riski hesaplayan ve köyden hastaneye güvenli yolu bulan karar destek sistemi. Python (FastAPI), SQLite, sade JavaScript ve Leaflet. Son teslim 07.30.
+Bitlis köylerini ve yollarını tanıyan, riski hesaplayan ve köyden hastaneye güvenli yolu bulan karar destek sistemi. Python (FastAPI), SQLite, sade JavaScript ve MapLibre (harita). Son teslim 07.30.
 
 Üç kişiyiz ve **kâğıt üzerinde yapay zekâsız anlatacağız**. Anlayamadığımız kod işimize yaramaz.
 

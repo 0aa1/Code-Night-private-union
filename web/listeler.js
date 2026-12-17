@@ -13,22 +13,21 @@ function satir(olayAdi, id, ...icerik) {
   return el("li", {}, el("button", { type: "button", onclick: () => haberVer(olayAdi, id) }, ...icerik));
 }
 
-// Formu "?durum=acik&tip=toprak" metnine çevirir.
+// Formdaki dolu alanları { durum: "acik", tip: "toprak" } olarak verir.
 // "Hepsi"nin değeri boştur. Boş olanı göndermiyoruz, yoksa sunucu geçersiz durum sanıp 400 verir.
-function sorguMetni(form) {
-  const dolular = [...new FormData(form)].filter(([, deger]) => deger !== "");
-  return "?" + new URLSearchParams(dolular);
+function doluAlanlar(form) {
+  return Object.fromEntries([...new FormData(form)].filter(([, deger]) => deger !== ""));
 }
 
 // Listeyi sunucudan doldurur ve gelen kayıtları döndürür.
-async function listeyiDoldur(liste, adres, satirYap) {
+async function listeyiDoldur(liste, getir, satirYap) {
   // Filtre hızlı değişirse eski cevap yeniden sonra gelebilir. Sadece son isteğin cevabı gösterilir.
   const istekNo = (liste.sonIstek ?? 0) + 1;
   liste.sonIstek = istekNo;
   let kayitlar = [];
   let bosMesaji = "Bu filtreye uyan kayıt yok. Filtrelerden birini Hepsi yapın.";
   try {
-    kayitlar = await api(adres);
+    kayitlar = await getir();
   } catch (hata) {
     bosMesaji = hata.message;
   }
@@ -54,7 +53,7 @@ const yolSatiri = (yol) => satir("yol-sec", yol.id,
   el("small", { class: "sag" }, sayi(yol.uzunluk_km, " km")));
 
 async function yollariYenile() {
-  const yollar = await listeyiDoldur(yolListesi, "/yollar" + sorguMetni(yolFormu), yolSatiri);
+  const yollar = await listeyiDoldur(yolListesi, () => yollariGetir(doluAlanlar(yolFormu)), yolSatiri);
   if (yollar) haberVer("yol-filtresi", yollar.map((yol) => yol.id)); // harita diğer yolları soluklaştırır
 }
 
@@ -72,7 +71,7 @@ const yerlesimSatiri = (yer) => satir("yerlesim-sec", yer.id,
   el("small", { class: "sag" }, yer.nufus == null ? "nüfus bilinmiyor" : `${sayi(yer.nufus)} kişi`));
 
 function yerlesimleriYenile() {
-  return listeyiDoldur(yerlesimListesi, "/yerlesimler" + sorguMetni(yerlesimFormu), yerlesimSatiri);
+  return listeyiDoldur(yerlesimListesi, () => api(`/yerlesimler?${new URLSearchParams(doluAlanlar(yerlesimFormu))}`), yerlesimSatiri);
 }
 
 // ---------- 1.6 Yerleşim detayı ----------
@@ -103,12 +102,14 @@ function sekmeYap(ad, panel, acik) {
       sekme.panel.hidden = sekme.dugme !== dugme;
       sekme.dugme.setAttribute("aria-selected", String(sekme.dugme === dugme));
     }
+    haberVer("sekme-degisti", ad);
   });
   return { dugme, panel };
 }
 const sekmeler = [
   sekmeYap("Yollar", el("div", { role: "tabpanel", "aria-label": "Yollar" }, yolFormu, yolListesi), true),
   sekmeYap("Yerleşimler", el("div", { role: "tabpanel", "aria-label": "Yerleşimler" }, yerlesimFormu, yerlesimListesi), false),
+  sekmeYap("Rota", rotaPaneli, false), // rota.js hazırlar
 ];
 document.querySelector("#listeler").append(
   el("div", { class: "sekmeler", role: "tablist" }, ...sekmeler.map((s) => s.dugme)),
@@ -126,4 +127,5 @@ async function listeleriBaslat() {
 }
 dinle("yerlesim-sec", yerlesimDetayiAc);
 dinle("durum-degisti", yollariYenile);
+dinle("saat-degisti", yollariYenile);
 listeleriBaslat();

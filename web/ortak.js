@@ -14,6 +14,16 @@ async function api(yol, secenekler) {
   return veri;
 }
 
+// Haritadaki saat çubuğunun seçimi. null: havaya bakma, yolun elle girilen durumunu göster.
+let seciliSaat = null;
+
+// Yolları getirir. Saat seçiliyse durumları o saatin havasına göre gelir. Örnek: yollariGetir({ tip: "toprak" })
+function yollariGetir(filtre = {}) {
+  const sorgu = new URLSearchParams(filtre);
+  if (seciliSaat !== null) sorgu.set("saat", seciliSaat);
+  return api(`/yollar?${sorgu}`);
+}
+
 // HTML öğesi üretir. Örnek: el("button", { onclick: kaydet }, "Kaydet")
 // Metinler düz yazı olarak eklenir, kullanıcının yazdığı gerekçe asla kod olarak çalışmaz.
 function el(etiket, ozellikler = {}, ...cocuklar) {
@@ -43,14 +53,20 @@ function detayGoster(...icerik) {
 //   haberVer("yerlesim-sec", "K01")   bir yerleşime tıklandı  -> listeler.js yerleşim detayını açar
 //   haberVer("yol-filtresi", ["Y01"]) listede kalan yollar    -> harita.js diğerlerini soluklaştırır
 //   haberVer("durum-degisti", "Y01")  bir yolun durumu değişti -> herkes kendi görüntüsünü yeniler
+//   haberVer("saat-degisti", 5)       başka saat seçildi (null: saat yok) -> herkes kendi görüntüsünü yeniler
+//   haberVer("rota-cizilsin", rota)   rota bulundu (null: sil) -> haritalar rotayı çizer
 const haberVer = (ad, bilgi) => document.dispatchEvent(new CustomEvent(ad, { detail: bilgi }));
 const dinle = (ad, islev) => document.addEventListener(ad, (olay) => islev(olay.detail));
 
 // Üstteki sayaçlar: kaç yol açık, riskli, kapalı
+let ozetIstegi = 0;
 async function ozetiYenile() {
-  const yollar = await api("/yollar");
+  const buIstek = ++ozetIstegi;
+  const yollar = await yollariGetir();
+  if (buIstek !== ozetIstegi) return; // çubuk hızlı kaydırılırsa sadece son saat gösterilir
   document.querySelector("#ozet").replaceChildren(...Object.entries(DURUM_ADI).map(([durum, ad]) =>
     el("li", {}, `${yollar.filter((y) => y.durum === durum).length} ${ad.toLocaleLowerCase("tr")}`)));
 }
 dinle("durum-degisti", ozetiYenile);
+dinle("saat-degisti", ozetiYenile);
 ozetiYenile();

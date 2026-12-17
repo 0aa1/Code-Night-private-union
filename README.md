@@ -12,8 +12,26 @@ Bitlis'te kar ve tipi köy yollarını saatler içinde kapatabiliyor. Kış Kalk
 - Haritada yolları duruma göre renklendirir: açık yeşil, riskli turuncu, kapalı kırmızı.
 - Yol durumunu değiştirir. Kimin, ne zaman, neyi, neden değiştirdiği geçmişe yazılır.
 - Her yerleşimin komşularını ve bağlı yollarını gösterir.
-- Bitlis'in gerçek dağları üstünde 3D harita görünümü sunar (internet gerekir).
+- Sade bir haritada gerçek arazi, sokak ve binaları gösterir. "3D görünüm" aynı haritayı eğer, dağlar ve binalar yükselir (zemin için internet gerekir).
 - Valiliğin kapatma listesini sisteme işler, hastaneye ulaşımı kesilen köyleri bulur.
+
+## Modül 2: Risk motoru ve rota
+
+- **Saat seçici:** haritadaki çubukla 15 Ocak 2027'nin bir saati seçilir, yollar o saatin havasına göre renklenir. "Geceyi oynat" 24 saati sırayla gösterir.
+- **Risk puanı:** her yol kendi `hava_bolgesi` ilçesinin o saatteki havasıyla puanlanır. 0-2 açık, 3-4 riskli, 5 ve üstü kapalı.
+
+| Etken | Koşul | Puan |
+|---|---|---|
+| Yol tipi | asfalt / stabilize / toprak | 0 / 1 / 2 |
+| Kar | 10-29 cm / 30-49 cm / 50 cm ve üstü | 1 / 2 / 3 |
+| Rüzgâr | 40-59 km/s / 60 km/s ve üstü | 1 / 2 |
+| Rakım | en yüksek nokta 1800 m ve üstü | 1 |
+| Buzlanma | −10 °C ve altı | 1 |
+
+- **Elle girilen durum:** elle kapatılan yol hep kapalıdır. Elle riskli yapılan yol en az risklidir. Elle "açık" havanın kararını değiştirmez.
+- **Rota:** bir yerleşimden en düşük maliyetli hastaneyi Dijkstra ile bulur. Standart araç sadece açık yoldan, 4x4 açık ve riskli yoldan gider. Riskli yolun uzunluğu 1,5 kat sayılır. Yol yoksa sonuç `ULAŞILAMAZ` olur.
+- **Yedek rotalar:** bulunan rotalardan birer yol kapatılıp yeniden aranır, en iyiden sonraki en ucuz iki rota gösterilir. Yedeği olmayan yol varsa ekranda uyarı çıkar.
+- `veri/ornek_testler.json` içindeki 5 yol ve 2 rota örneği testlerde her seferinde denetlenir.
 
 ## Kurulum ve çalıştırma
 
@@ -43,10 +61,12 @@ Uçları denemek için: http://localhost:8000/docs
 |---|---|---|
 | GET | `/api/yerlesimler?ilce=&sirala=&yon=` | Yerleşim listesi. `sirala`: ad, rakim, nufus. `yon`: artan, azalan |
 | GET | `/api/yerlesimler/{id}` | Yerleşim detayı, bağlı yollar, komşular |
-| GET | `/api/yollar?durum=&tip=&hava_bolgesi=` | Yol listesi |
-| GET | `/api/yollar/{id}` | Tek yol |
+| GET | `/api/yollar?durum=&tip=&hava_bolgesi=&saat=` | Yol listesi. `saat` verilirse her yolun puanı, etkenleri ve o saatteki durumu gelir |
+| GET | `/api/yollar/{id}?saat=` | Tek yol |
 | PATCH | `/api/yollar/{id}/durum` | Durumu değiştirir. Gövde: `{"durum", "kim", "gerekce"}` |
 | GET | `/api/yollar/{id}/gecmis` | Yolun değişiklik geçmişi |
+| GET | `/hava?ilce=Hizan&saat=05` | İlçenin o saatteki havası (`/api/hava` da olur) |
+| GET | `/api/rota?kaynak=K06&arac=4x4&saat=07` | En yakın hastane, maliyet, yol listesi, yedek rotalar ve yedeği olmayan yollar. `arac`: 4x4, standart |
 | GET | `/api/ulasim/kesilen-koyler` | Hiçbir hastaneye gidemeyen köyler ve toplam nüfus |
 
 Kullanılmayan filtreyi adrese hiç yazmayın. Hatalar `{"hata": "açıklama"}` biçiminde döner:
@@ -58,12 +78,24 @@ Kullanılmayan filtreyi adrese hiç yazmayın. Hatalar `{"hata": "açıklama"}` 
 
 ```
 veri/*.json → ice_aktar.py → SQLite → sorgular.py → main.py → web/
-              denetler, yazar          iş kuralları  API       ekran
+              denetler, yazar          ↑             API       ekran
+                                       risk.py (puan), rota.py (en yakın hastane)
 ```
 
-Teknolojiler: Python, FastAPI, SQLite, JavaScript, Leaflet, MapLibre, OpenStreetMap.
+Teknolojiler: Python, FastAPI, SQLite, JavaScript, MapLibre, OpenStreetMap (OpenFreeMap).
+
+## Haritadaki yol çizgileri
+
+Veride sadece yolların iki ucu var. Çizgiler `web/yol-cizimleri.json` dosyasında durur ve bir kez hazırlanmıştır:
+
+- 21 yol gerçek güzergâhını izler (OpenStreetMap). Her 10 metrede yön ölçülür, dönen yerlere 2 metrede bir eğri noktası konur.
+- 9 köy yolu temsilidir: gerçek yolun uzunluğu verideki km'ye uymuyor. Var olan köy yollarını izler, yol yoksa dağın eğimine göre kıvrılır. Yol detayında "temsili" yazar.
+- Aynı yolu paylaşan kayıtlar yan yana çizilir, renkleri karışmaz.
+
+Çizgiler sadece görünüm içindir. Risk ve rota her zaman verideki `uzunluk_km` ile hesaplanır.
 
 ## Veriyle ilgili notlar
 
 - **Y11 (Hizan - Yaylakonak) çelişkili:** en yüksek noktası 1950 m yazıyor, ama bağladığı Yaylakonak 2050 m'de. Veriyi değiştirmedik, aktarırken uyarı veriyoruz.
+- **Y14 (Karapınar - Kuşkonağı) çelişkili:** uzunluğu 12 km yazıyor, ama verilen konumlar arası kuş uçuşu 17,2 km. Değiştirmedik, hesaplarda 12 km kullanılır.
 - İlçe merkezlerinin nüfusu veride yok. Sıfır saymıyoruz, "bilinmiyor" diye gösterip sıralamada sona koyuyoruz.
