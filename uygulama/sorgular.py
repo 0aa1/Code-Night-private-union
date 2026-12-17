@@ -167,6 +167,18 @@ def hastane_rotasi(kaynak, arac, saat):
     }
 
 
+def karar_bilgisi(kaynak, arac, saat):
+    """Ajanın cevap ve gerekçe yazması için gereken her şey. Bütün sayılar risk ve rota motorundan gelir."""
+    ana_rota = hastane_rotasi(kaynak, arac, saat)
+    yerler = {yer["id"]: yer for yer in yerlesimleri_listele()}
+    yollar = {yol["id"]: yol for yol in yollari_listele(saat=saat)}
+    return {
+        "sonuc": ana_rota["sonuc"], "hastane_ad": ana_rota["hastane_ad"], "maliyet": ana_rota["maliyet"], "yollar": ana_rota["yollar"],
+        "rota_yollari": [yollar[yol_id] for yol_id in ana_rota["yollar"]],
+        "engelleyen_yollar": rota.engelleyen_yollar(yerler, list(yollar.values()), ana_rota),
+    }
+
+
 def _rotayi_anlat(bulunan, yerler, yollar):
     """Rotaya yer adlarını ve adım adım yolu ekler."""
     duraklar = bulunan["duraklar"]

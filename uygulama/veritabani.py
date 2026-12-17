@@ -49,6 +49,10 @@ CREATE TABLE IF NOT EXISTS hava (
     sicaklik_c REAL NOT NULL,
     PRIMARY KEY (ilce, saat)
 );
+CREATE TABLE IF NOT EXISTS hava_alimi (
+    id    INTEGER PRIMARY KEY CHECK (id = 1),  -- tek satır: havanın en son alındığı an
+    zaman TEXT NOT NULL                        -- UTC
+);
 """
 
 
