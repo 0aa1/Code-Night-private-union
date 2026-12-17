@@ -54,6 +54,7 @@ function detayGoster(...icerik) {
 //   haberVer("yol-filtresi", ["Y01"]) listede kalan yollar    -> harita.js diğerlerini soluklaştırır
 //   haberVer("durum-degisti", "Y01")  bir yolun durumu değişti -> herkes kendi görüntüsünü yeniler
 //   haberVer("saat-degisti", 5)       başka saat seçildi (null: saat yok) -> herkes kendi görüntüsünü yeniler
+//   haberVer("rota-cizilsin", rota)   rota bulundu (null: sil) -> haritalar rotayı çizer
 const haberVer = (ad, bilgi) => document.dispatchEvent(new CustomEvent(ad, { detail: bilgi }));
 const dinle = (ad, islev) => document.addEventListener(ad, (olay) => islev(olay.detail));
 

@@ -1,15 +1,16 @@
-"""Modül 2 testleri: risk motoru ve hava. Çalıştırmak için: python -m pytest"""
+"""Modül 2 testleri: risk motoru, rota ve hava. Çalıştırmak için: python -m pytest"""
 import json
 
 import pytest
 
-from uygulama import risk
+from uygulama import risk, rota
 from uygulama.veritabani import KOK
 
 from .test_modul1 import degistir, istemci  # noqa: F401  aynı deneme veritabanını kullanır
 
 ORNEKLER = json.loads((KOK / "veri" / "ornek_testler.json").read_text(encoding="utf-8"))
 YOL_ORNEKLERI = [o for o in ORNEKLER if "yol" in o]
+ROTA_ORNEKLERI = [o for o in ORNEKLER if "sorgu" in o]
 
 
 def puan(tip="asfalt", rakim=1000, kar=0, ruzgar=0, sicaklik=0):
@@ -63,6 +64,47 @@ def test_2_2_elle_kapatilan_yol_her_saat_kapalidir(istemci):
 def test_2_2_durum_filtresi_saate_gore_calisir(istemci):
     kapalilar = istemci.get("/api/yollar?saat=3&durum=kapali").json()
     assert "Y29" in {y["id"] for y in kapalilar} and all(y["durum"] == "kapali" for y in kapalilar)
+
+
+# ---------- 2.3 Rota ----------
+YERLER = {i: {"id": i, "hastane": i.startswith("H")} for i in ("KOY", "ARA", "H1", "H2")}
+
+
+def deneme_yolu(yol_id, baslangic, bitis, km, durum="acik"):
+    return {"id": yol_id, "baslangic": baslangic, "bitis": bitis, "uzunluk_km": km, "durum": durum}
+
+
+def test_2_3_riskli_yol_bir_bucuk_kat_sayilir():
+    yollar = [deneme_yolu("A", "KOY", "H1", 10, "riskli"), deneme_yolu("B", "KOY", "H2", 14)]
+    sonuc = rota.en_yakin_hastaneye(YERLER, yollar, "KOY", "4x4")  # 10 × 1,5 = 15, 14'ten pahalı
+    assert (sonuc["hastane"], sonuc["maliyet"]) == ("H2", 14)
+
+
+def test_2_3_standart_arac_riskli_yoldan_gitmez():
+    yollar = [deneme_yolu("A", "KOY", "H1", 5, "riskli"), deneme_yolu("B", "KOY", "ARA", 20), deneme_yolu("C", "H2", "ARA", 20)]
+    assert rota.en_yakin_hastaneye(YERLER, yollar, "KOY", "4x4")["yollar"] == ["A"]
+    assert rota.en_yakin_hastaneye(YERLER, yollar, "KOY", "standart")["yollar"] == ["B", "C"]
+
+
+def test_2_3_kapali_yoldan_kimse_gecemez():
+    yollar = [deneme_yolu("A", "KOY", "H1", 5, "kapali")]
+    assert rota.en_yakin_hastaneye(YERLER, yollar, "KOY", "4x4")["sonuc"] == "ULAŞILAMAZ"
+
+
+@pytest.mark.parametrize("ornek", ROTA_ORNEKLERI, ids=lambda o: o["sorgu"].split()[0])
+def test_2_3_organizatorun_rota_ornekleri(istemci, ornek):
+    sorgu = {"kaynak": ornek["sorgu"].split()[0], "arac": ornek["arac"], "saat": ornek["saat"]}
+    sonuc = istemci.get("/api/rota", params=sorgu).json()
+    assert sonuc["hastane"] == ornek["beklenen_hedef"]
+    assert sonuc["maliyet"] == ornek["beklenen_maliyet"]
+    assert sonuc["yollar"] == ornek["beklenen_yollar"]
+
+
+def test_2_3_hatali_istekler(istemci):
+    assert istemci.get("/api/rota?kaynak=K99&arac=4x4&saat=7").status_code == 404
+    assert istemci.get("/api/rota?kaynak=K06&arac=ucak&saat=7").status_code == 400
+    assert istemci.get("/api/rota?kaynak=K06&arac=4x4&saat=24").status_code == 400
+    assert istemci.get("/api/rota?kaynak=K06&arac=4x4").status_code == 400
 
 
 # ---------- 2.1 Hava ----------

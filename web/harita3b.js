@@ -23,6 +23,7 @@ async function gorunumuDegistir() {
     harita3b ??= await haritayiKur();
     harita3b.resize();
     await yollariGuncelle3b();
+    rotayiCiz3b(sonRota);
   } catch (hata) {
     harita3b = null;
     gorunumuAyarla(false);
@@ -104,6 +105,8 @@ function yolKatmanlariniEkle(harita) {
   harita.addSource("yollar", { type: "geojson", data: { type: "FeatureCollection", features: [] }, promoteId: "id" });
   const gorunurluk = ["case", ["boolean", ["feature-state", "soluk"], false], 0.15, 1];
   const yuvarlak = { "line-cap": "round", "line-join": "round" };
+  harita.addSource("rota", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  harita.addLayer({ id: "rota", type: "line", source: "rota", layout: yuvarlak, paint: { "line-color": "#0b4ea2", "line-width": 17 } });
   harita.addLayer({ id: "yol-kenar", type: "line", source: "yollar", layout: yuvarlak, paint: { "line-color": "#fff", "line-width": 9, "line-opacity": gorunurluk } });
   // Kesikli çizgi veriden gelemediği için her durumun kendi katmanı var. Renkler 2D haritayla aynı.
   const desenler = { acik: null, riskli: [2, 1.5], kapali: [0.1, 1.8] };

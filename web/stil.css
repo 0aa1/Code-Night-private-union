@@ -130,11 +130,21 @@ fieldset .kapali:checked + span { background: var(--kapali); border-color: var(-
 .isaret3b i { width: 17px; height: 17px; border-radius: 2px; background: #fff; color: var(--tabela); font: 900 13px/18px Overpass, sans-serif; text-align: center; }
 @media (max-width: 720px) { .harita-alani { order: -1; height: 46vh; flex: none; } .harita-notu { display: none; } }
 
-/* Saat seçici */
+/* Saat seçici ve rota */
 .saat-secici { position: absolute; left: 50%; bottom: 84px; z-index: 2; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: min(620px, calc(100% - 24px)); padding: 10px 14px 8px; border-radius: 6px; background: #fff; box-shadow: 0 2px 10px #0004; }
 .saat-secici output { min-width: 92px; font-size: 20px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
 .saat-secici input { flex: 1; min-width: 60px; padding: 0; accent-color: var(--tabela); }
 .saat-secici button { padding: 7px 12px 5px; border: 1px solid #93a1a9; border-radius: 4px; background: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.rota-formu { grid-template-columns: 1fr 1fr; }
+.rota-sonucu { flex: 1; min-height: 0; padding: 4px 16px 24px; overflow-y: auto; }
+.rota-sonucu h3 { margin: 16px 0 4px; font-size: 17px; font-weight: 600; color: var(--soluk); }
+.rota-sonucu p { margin: 0 0 10px; }
+.rota-sonucu .satirlar { border-top: 1px solid var(--cizgi); }
+.rota-sonucu .satirlar button { padding-inline: 0; }
+.rota-hedef { font-size: 22px; line-height: 1.2; font-weight: 800; }
+.ulasilamaz { font-size: 26px; line-height: 1.2; font-weight: 900; color: var(--kapali); }
+.arac { display: block; font-size: 30px; line-height: 1; filter: drop-shadow(0 2px 2px #0007); }
+.leaflet-marker-icon .arac { transform: translate(-50%, -60%); width: max-content; }
 @media (max-width: 720px) {
   .saat-secici { bottom: 62px; gap: 8px; padding: 8px 10px 6px; }
   .saat-secici output { min-width: 54px; font-size: 17px; }
