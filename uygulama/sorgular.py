@@ -1,10 +1,9 @@
 """İş kuralları. Veritabanını sadece bu dosya sorgular, API ve sonraki modüller bunu çağırır."""
 from datetime import datetime, timezone
 
-from .veritabani import baglan
+from . import risk
+from .veritabani import DURUMLAR, TIPLER, baglan
 
-DURUMLAR = ("acik", "riskli", "kapali")
-TIPLER = ("asfalt", "stabilize", "toprak")
 SIRALAMALAR = ("ad", "rakim", "nufus")
 
 
@@ -73,23 +72,27 @@ JOIN yerlesimler s ON s.id = y.bitis
 """
 
 
-def yollari_listele(durum=None, tip=None, hava_bolgesi=None):
+def yollari_listele(durum=None, tip=None, hava_bolgesi=None, saat=None):
+    """saat verilirse durumlar o saatin havasına göre hesaplanır. Verilmezse elle girilen durum gelir."""
     _secenek_kontrol("durum", durum, DURUMLAR)
     _secenek_kontrol("tip", tip, TIPLER)
     with baglan() as vt:
         satirlar = vt.execute(
-            YOL_SORGUSU + """ WHERE (? IS NULL OR y.durum = ?)
-                                AND (? IS NULL OR y.tip = ?)
+            YOL_SORGUSU + """ WHERE (? IS NULL OR y.tip = ?)
                                 AND (? IS NULL OR y.hava_bolgesi = ?)
                               ORDER BY y.id""",
-            (durum, durum, tip, tip, hava_bolgesi, hava_bolgesi),
+            (tip, tip, hava_bolgesi, hava_bolgesi),
         ).fetchall()
-    return [dict(s) for s in satirlar]
+    yollar = [dict(s) for s in satirlar]
+    if saat is not None:
+        yollar = _riski_ekle(yollar, saat)
+    return [yol for yol in yollar if durum in (None, yol["durum"])]  # en sonda: durum saate göre değişir
 
 
-def yol_getir(yol_id):
+def yol_getir(yol_id, saat=None):
     with baglan() as vt:
-        return _yol_getir(vt, yol_id)
+        yol = _yol_getir(vt, yol_id)
+    return yol if saat is None else _riski_ekle([yol], saat)[0]
 
 
 def _yol_getir(vt, yol_id):
@@ -122,6 +125,30 @@ def yol_gecmisi(yol_id):
         _yol_getir(vt, yol_id)
         satirlar = vt.execute("SELECT * FROM durum_gecmisi WHERE yol_id = ? ORDER BY id DESC", (yol_id,)).fetchall()
     return [dict(s) for s in satirlar]
+
+
+# ---------- Hava ve risk ----------
+def saat_oku(metin):
+    """"5", "05" ve "05:00" aynı saattir."""
+    saat, _, dakika = str(metin).partition(":")
+    if not saat.isdecimal() or int(saat) > 23 or dakika not in ("", "00"):
+        raise GecersizIstek(f"Geçersiz saat: '{metin}'. 00 ile 23 arasında olmalı")
+    return int(saat)
+
+
+def hava_getir(ilce, saat):
+    with baglan() as vt:
+        satir = vt.execute("SELECT * FROM hava WHERE ilce = ? AND saat = ?", (ilce, saat_oku(saat))).fetchone()
+    if satir is None:
+        raise Bulunamadi(f"'{ilce}' ilçesinin hava kaydı yok")
+    return dict(satir)
+
+
+def _riski_ekle(yollar, saat):
+    """Her yola kendi hava bölgesinin o saatteki havasını, puanını ve durumunu ekler."""
+    with baglan() as vt:
+        hava = {s["ilce"]: dict(s) for s in vt.execute("SELECT * FROM hava WHERE saat = ?", (saat_oku(saat),))}
+    return [{**risk.yolu_degerlendir(yol, hava[yol["hava_bolgesi"]]), "hava": hava[yol["hava_bolgesi"]]} for yol in yollar]
 
 
 # ---------- Ulaşım ----------

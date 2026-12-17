@@ -51,13 +51,13 @@ def yerlesim(yerlesim_id: str):
 
 # ---------- Yollar ----------
 @app.get("/api/yollar")
-def yollar(durum: str | None = None, tip: str | None = None, hava_bolgesi: str | None = None):
-    return sorgular.yollari_listele(durum, tip, hava_bolgesi)
+def yollar(durum: str | None = None, tip: str | None = None, hava_bolgesi: str | None = None, saat: str | None = None):
+    return sorgular.yollari_listele(durum, tip, hava_bolgesi, saat)
 
 
 @app.get("/api/yollar/{yol_id}")
-def yol(yol_id: str):
-    return sorgular.yol_getir(yol_id)
+def yol(yol_id: str, saat: str | None = None):
+    return sorgular.yol_getir(yol_id, saat)
 
 
 class DurumDegisikligi(BaseModel):
@@ -74,6 +74,13 @@ def durum_degistir(yol_id: str, istek: DurumDegisikligi):
 @app.get("/api/yollar/{yol_id}/gecmis")
 def gecmis(yol_id: str):
     return sorgular.yol_gecmisi(yol_id)
+
+
+# ---------- Hava ----------
+@app.get("/hava")  # görev metnindeki örnek adres
+@app.get("/api/hava")
+def hava(ilce: str, saat: str):
+    return sorgular.hava_getir(ilce, saat)
 
 
 # ---------- Ulaşım ----------
