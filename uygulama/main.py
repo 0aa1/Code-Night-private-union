@@ -76,5 +76,11 @@ def gecmis(yol_id: str):
     return sorgular.yol_gecmisi(yol_id)
 
 
+# ---------- Ulaşım ----------
+@app.get("/api/ulasim/kesilen-koyler")
+def kesilen_koyler():
+    return sorgular.ulasimi_kesilen_koyler()
+
+
 # Web sayfası en sonda: /api dışındaki her adres web/ klasöründen gelir.
 app.mount("/", StaticFiles(directory=KOK / "web", html=True), name="web")

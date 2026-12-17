@@ -122,3 +122,27 @@ def yol_gecmisi(yol_id):
         _yol_getir(vt, yol_id)
         satirlar = vt.execute("SELECT * FROM durum_gecmisi WHERE yol_id = ? ORDER BY id DESC", (yol_id,)).fetchall()
     return [dict(s) for s in satirlar]
+
+
+# ---------- Ulaşım ----------
+def ulasimi_kesilen_koyler():
+    """Hiçbir hastaneye gidemeyen köyleri bulur. Riskli yol geçilir, kapalı yol geçilmez."""
+    return _ulasilamayanlar(yerlesimleri_listele(), yollari_listele())
+
+
+def _ulasilamayanlar(yerlesimler, yollar):
+    komsular = {y["id"]: [] for y in yerlesimler}
+    for yol in yollar:
+        if yol["durum"] != "kapali":  # yollar çift yönlü, iki uca da yazılır
+            komsular[yol["baslangic"]].append(yol["bitis"])
+            komsular[yol["bitis"]].append(yol["baslangic"])
+    # Köylerden tek tek aramak yerine hastanelerden yola çıkıp gidilebilen her yeri işaretliyoruz.
+    gidilecek = [y["id"] for y in yerlesimler if y["hastane"]]
+    ulasilan = set(gidilecek)
+    while gidilecek:
+        for komsu in komsular[gidilecek.pop()]:
+            if komsu not in ulasilan:
+                ulasilan.add(komsu)
+                gidilecek.append(komsu)
+    koyler = [y for y in yerlesimler if y["id"] not in ulasilan]
+    return {"koyler": sorted(koyler, key=lambda k: k["id"]), "toplam_nufus": sum(k["nufus"] for k in koyler)}
