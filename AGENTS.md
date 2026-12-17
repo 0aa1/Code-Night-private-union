@@ -12,3 +12,12 @@ Bitlis köylerini ve yollarını tanıyan, riski hesaplayan ve köyden hastaneye
 - Veride çelişki görürsen sessizce düzeltme, bana söyle.
 - Çalıştırma: `python -m uvicorn uygulama.main:app --reload` ve http://localhost:8000
 - Test: `python -m pytest`
+
+## Hesap gereken görevlerde
+
+- Sıfırdan kod yazma, önce `python -m uygulama.hesap --help` bak. Test edilmiş araçlar: rota, hastane, hastaneler, kesilen, kritik.
+- Hesap temiz veriden başlar (`yollar.json` + kapatma listeleri). `kis_kalkani.db` içinde bizim denemelerimiz var, cevap için kullanma.
+- Önceki duyuruların hâlâ geçerli olup olmadığını görev metninden oku. Yazmıyorsa iki hali de hesapla ve bana sor.
+- "DİKKAT, aynı uzaklıkta" uyarısı çıkarsa beraberliği bana söyle, kendin seçme.
+- Cevabı ikinci ve bağımsız bir yöntemle doğrula. Tutmuyorsa teslim etme.
+- Sağlama: S1'in doğru cevabı K03, K04, K05, K08 ve 915. Bunu bulamayan bir araca güvenme.

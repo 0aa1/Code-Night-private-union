@@ -116,3 +116,15 @@ fieldset .kapali:checked + span { background: var(--kapali); border-color: var(-
   background: var(--tabela);
   font-size: 13px;
 }
+
+/* 3D harita */
+.harita-alani { position: relative; min-height: 0; min-width: 0; overflow: hidden; }
+.harita-alani #harita, #harita3b { position: absolute; inset: 0; height: auto; }
+#harita3b { z-index: 1; background: #dfe7ea; font: inherit; }
+.gorunum-dugmesi { position: absolute; left: 50%; bottom: 28px; z-index: 2; transform: translateX(-50%); padding: 11px 20px 8px; border: 2px solid #fff; border-radius: 6px; background: var(--tabela); color: #fff; font-weight: 700; box-shadow: 0 2px 10px #0005; cursor: pointer; }
+.gorunum-dugmesi:disabled { cursor: wait; }
+.harita-notu { position: absolute; left: 10px; top: 10px; z-index: 1; margin: 0; max-width: 60%; padding: 6px 10px 4px; border-radius: 4px; background: #fffffff2; font-size: 14px; }
+.isaret3b { display: flex; align-items: center; gap: 5px; padding: 2px 7px 0; border: 1.5px solid var(--asfalt); border-radius: 4px; background: #fff; color: var(--asfalt); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.isaret3b.hastane { z-index: 1; padding: 3px 8px 1px 4px; border-color: #fff; background: var(--tabela); color: #fff; font-size: 14px; font-weight: 700; }
+.isaret3b i { width: 17px; height: 17px; border-radius: 2px; background: #fff; color: var(--tabela); font: 900 13px/18px Overpass, sans-serif; text-align: center; }
+@media (max-width: 720px) { .harita-alani { order: -1; height: 46vh; flex: none; } .harita-notu { display: none; } }

@@ -12,6 +12,8 @@ Bitlis'te kar ve tipi köy yollarını saatler içinde kapatabiliyor. Kış Kalk
 - Haritada yolları duruma göre renklendirir: açık yeşil, riskli turuncu, kapalı kırmızı.
 - Yol durumunu değiştirir. Kimin, ne zaman, neyi, neden değiştirdiği geçmişe yazılır.
 - Her yerleşimin komşularını ve bağlı yollarını gösterir.
+- Bitlis'in gerçek dağları üstünde 3D harita görünümü sunar (internet gerekir).
+- Valiliğin kapatma listesini sisteme işler, hastaneye ulaşımı kesilen köyleri bulur.
 
 ## Kurulum ve çalıştırma
 
@@ -28,6 +30,8 @@ Sonra http://localhost:8000 adresini açın. Veritabanı (`kis_kalkani.db`) ilk 
 |---|---|
 | Testler | `python -m pytest` |
 | Veriyi tekrar aktarmak | `python -m uygulama.ice_aktar` |
+| Kapatma listesini işlemek | `python -m uygulama.kapatma_aktar veri/S1_kapatma_listesi.json` |
+| Rota ve ulaşım hesapları | `python -m uygulama.hesap --help` |
 
 Veriyi tekrar aktarmak güvenlidir: elle değiştirilen yol durumları ve geçmiş korunur.
 
@@ -43,6 +47,7 @@ Uçları denemek için: http://localhost:8000/docs
 | GET | `/api/yollar/{id}` | Tek yol |
 | PATCH | `/api/yollar/{id}/durum` | Durumu değiştirir. Gövde: `{"durum", "kim", "gerekce"}` |
 | GET | `/api/yollar/{id}/gecmis` | Yolun değişiklik geçmişi |
+| GET | `/api/ulasim/kesilen-koyler` | Hiçbir hastaneye gidemeyen köyler ve toplam nüfus |
 
 Kullanılmayan filtreyi adrese hiç yazmayın. Hatalar `{"hata": "açıklama"}` biçiminde döner:
 
@@ -56,7 +61,7 @@ veri/*.json → ice_aktar.py → SQLite → sorgular.py → main.py → web/
               denetler, yazar          iş kuralları  API       ekran
 ```
 
-Teknolojiler: Python, FastAPI, SQLite, JavaScript, Leaflet, OpenStreetMap.
+Teknolojiler: Python, FastAPI, SQLite, JavaScript, Leaflet, MapLibre, OpenStreetMap.
 
 ## Veriyle ilgili notlar
 
