@@ -83,7 +83,8 @@ function yolKatmanlariniEkle(harita) {
   const yanaKaydir = ["interpolate", ["linear"], ["zoom"], 8, ["*", ["get", "kay"], 4], 13, ["*", ["get", "kay"], 7]];
   const gorunurluk = ["case", ["get", "soluk"], 0.18, 1];
   const ust = "sokak-adi"; // yollarımız binaların üstünde, yazıların altında
-  harita.addLayer({ id: "rota", type: "line", source: "rota", layout: yuvarlak, paint: { "line-color": "#0b4ea2", "line-width": 15, "line-opacity": 0.5 } }, ust);
+  harita.addLayer({ id: "rota", type: "line", source: "rota", layout: yuvarlak, paint: {
+    "line-color": ["case", ["get", "secili"], "#6f97cb", "#b4bfc9"], "line-width": ["case", ["get", "secili"], 16, 12] } }, ust);
   harita.addLayer({ id: "yol-kenari", type: "line", source: "yollar", layout: yuvarlak, paint: { "line-color": "#ffffff", "line-width": 8, "line-offset": yanaKaydir, "line-opacity": gorunurluk } }, ust);
   for (const [durum, desen] of Object.entries(yolDesenleri)) {
     harita.addLayer({ id: `yol-${durum}`, type: "line", source: "yollar", filter: ["==", ["get", "durum"], durum], layout: yuvarlak,

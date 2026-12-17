@@ -1,4 +1,4 @@
-// Bulunan rotayı haritaya çizer ve üstünde ambulansı yürütür.
+// Seçilen rotayı mavi, yedekleri gri çizer ve seçilenin üstünde ambulansı yürütür.
 let rotaAraci = null;
 let yurutme = 0; // her yeni rotada artar, eski animasyon kendiliğinden durur
 
@@ -7,9 +7,10 @@ dinle("rota-cizilsin", (rota) => {
   rotaAraci?.remove();
   rotaAraci = null;
   if (!harita) return;
-  const cizgi = rota ? rotaCizgisi(rota) : [];
-  harita.getSource("rota").setData(sekiller(rota ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: cizgi } }] : []));
-  if (!rota) return;
+  if (!rota) return harita.getSource("rota").setData(sekiller([]));
+  const cizgi = rotaCizgisi(rota);
+  const sekil = (coordinates, secili) => ({ type: "Feature", properties: { secili }, geometry: { type: "LineString", coordinates } });
+  harita.getSource("rota").setData(sekiller([...rota.digerleri.map((yedek) => sekil(rotaCizgisi(yedek), false)), sekil(cizgi, true)])); // seçilen en üstte
   const simge = el("span", { class: "arac", title: ARAC_ADI[rota.arac] }, rota.arac === "4x4" ? "🚑" : "🚗");
   rotaAraci = new maplibregl.Marker({ element: simge }).setLngLat(cizgi[0]).addTo(harita);
   aracYurut(cizgi, yurutme);

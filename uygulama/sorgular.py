@@ -153,23 +153,32 @@ def _riski_ekle(yollar, saat):
 
 # ---------- Rota ----------
 def hastane_rotasi(kaynak, arac, saat):
-    """Yerleşimden o saatte en düşük maliyetle gidilen hastane ve adım adım yol."""
+    """Yerleşimden o saatte en düşük maliyetle gidilen hastane, adım adım yol ve yedek rotalar."""
     _secenek_kontrol("araç", arac, tuple(rota.GECILEN_DURUMLAR))
     yerler = {yer["id"]: yer for yer in yerlesimleri_listele()}
     if kaynak not in yerler:
         raise Bulunamadi(f"'{kaynak}' numaralı yerleşim yok")
     yollar = {yol["id"]: yol for yol in yollari_listele(saat=saat)}
-    sonuc = rota.en_yakin_hastaneye(yerler, yollar.values(), kaynak, arac)
-    sonuc["saat"] = saat_oku(saat)
-    sonuc["kaynak_ad"] = yerler[kaynak]["ad"]
-    sonuc["hastane_ad"] = yerler[sonuc["hastane"]]["ad"] if sonuc["hastane"] else None
-    duraklar = sonuc["duraklar"]
-    sonuc["adimlar"] = [
-        {"yol": yol_id, "nereden": yerler[a]["ad"], "nereye": yerler[b]["ad"],
-         "uzunluk_km": yollar[yol_id]["uzunluk_km"], "durum": yollar[yol_id]["durum"]}
-        for yol_id, a, b in zip(sonuc["yollar"], duraklar, duraklar[1:])
-    ]
-    return sonuc
+    ana_rota = rota.en_yakin_hastaneye(yerler, yollar.values(), kaynak, arac)
+    return {
+        **_rotayi_anlat(ana_rota, yerler, yollar), "saat": saat_oku(saat),
+        "yedekler": [_rotayi_anlat(yedek, yerler, yollar) for yedek in rota.yedek_rotalar(yerler, yollar.values(), ana_rota)],
+        "yedeksiz_yollar": rota.yedeksiz_yollar(yerler, yollar.values(), ana_rota),
+    }
+
+
+def _rotayi_anlat(bulunan, yerler, yollar):
+    """Rotaya yer adlarını ve adım adım yolu ekler."""
+    duraklar = bulunan["duraklar"]
+    return {
+        **bulunan, "kaynak_ad": yerler[bulunan["kaynak"]]["ad"],
+        "hastane_ad": yerler[bulunan["hastane"]]["ad"] if bulunan["hastane"] else None,
+        "adimlar": [
+            {"yol": yol_id, "nereden": yerler[a]["ad"], "nereye": yerler[b]["ad"],
+             "uzunluk_km": yollar[yol_id]["uzunluk_km"], "durum": yollar[yol_id]["durum"]}
+            for yol_id, a, b in zip(bulunan["yollar"], duraklar, duraklar[1:])
+        ],
+    }
 
 
 # ---------- Ulaşım ----------

@@ -30,6 +30,7 @@ Bitlis'te kar ve tipi köy yollarını saatler içinde kapatabiliyor. Kış Kalk
 
 - **Elle girilen durum:** elle kapatılan yol hep kapalıdır. Elle riskli yapılan yol en az risklidir. Elle "açık" havanın kararını değiştirmez.
 - **Rota:** bir yerleşimden en düşük maliyetli hastaneyi Dijkstra ile bulur. Standart araç sadece açık yoldan, 4x4 açık ve riskli yoldan gider. Riskli yolun uzunluğu 1,5 kat sayılır. Yol yoksa sonuç `ULAŞILAMAZ` olur.
+- **Yedek rotalar:** bulunan rotalardan birer yol kapatılıp yeniden aranır, en iyiden sonraki en ucuz iki rota gösterilir. Yedeği olmayan yol varsa ekranda uyarı çıkar.
 - `veri/ornek_testler.json` içindeki 5 yol ve 2 rota örneği testlerde her seferinde denetlenir.
 
 ## Kurulum ve çalıştırma
@@ -65,7 +66,7 @@ Uçları denemek için: http://localhost:8000/docs
 | PATCH | `/api/yollar/{id}/durum` | Durumu değiştirir. Gövde: `{"durum", "kim", "gerekce"}` |
 | GET | `/api/yollar/{id}/gecmis` | Yolun değişiklik geçmişi |
 | GET | `/hava?ilce=Hizan&saat=05` | İlçenin o saatteki havası (`/api/hava` da olur) |
-| GET | `/api/rota?kaynak=K06&arac=4x4&saat=07` | En yakın hastane, maliyet ve yol listesi. `arac`: 4x4, standart |
+| GET | `/api/rota?kaynak=K06&arac=4x4&saat=07` | En yakın hastane, maliyet, yol listesi, yedek rotalar ve yedeği olmayan yollar. `arac`: 4x4, standart |
 | GET | `/api/ulasim/kesilen-koyler` | Hiçbir hastaneye gidemeyen köyler ve toplam nüfus |
 
 Kullanılmayan filtreyi adrese hiç yazmayın. Hatalar `{"hata": "açıklama"}` biçiminde döner:
