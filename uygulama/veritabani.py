@@ -6,6 +6,9 @@ from pathlib import Path
 KOK = Path(__file__).resolve().parent.parent
 VERITABANI_YOLU = KOK / "kis_kalkani.db"
 
+DURUMLAR = ("acik", "riskli", "kapali")
+TIPLER = ("asfalt", "stabilize", "toprak")
+
 TABLOLAR = """
 CREATE TABLE IF NOT EXISTS yerlesimler (
     id       TEXT PRIMARY KEY,
@@ -36,6 +39,15 @@ CREATE TABLE IF NOT EXISTS durum_gecmisi (
     eski_durum TEXT NOT NULL,
     yeni_durum TEXT NOT NULL,
     gerekce    TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS hava (
+    ilce       TEXT NOT NULL,
+    saat       INTEGER NOT NULL CHECK (saat BETWEEN 0 AND 23),
+    zaman      TEXT NOT NULL,             -- dosyadaki hali, örnek: 2027-01-15T05:00
+    kar_cm     REAL NOT NULL,
+    ruzgar_kmh REAL NOT NULL,
+    sicaklik_c REAL NOT NULL,
+    PRIMARY KEY (ilce, saat)
 );
 """
 
