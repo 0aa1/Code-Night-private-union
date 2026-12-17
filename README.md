@@ -15,6 +15,23 @@ Bitlis'te kar ve tipi köy yollarını saatler içinde kapatabiliyor. Kış Kalk
 - Bitlis'in gerçek dağları üstünde 3D harita görünümü sunar (internet gerekir).
 - Valiliğin kapatma listesini sisteme işler, hastaneye ulaşımı kesilen köyleri bulur.
 
+## Modül 2: Risk motoru ve rota
+
+- **Saat seçici:** haritadaki çubukla 15 Ocak 2027'nin bir saati seçilir, yollar o saatin havasına göre renklenir. "Geceyi oynat" 24 saati sırayla gösterir.
+- **Risk puanı:** her yol kendi `hava_bolgesi` ilçesinin o saatteki havasıyla puanlanır. 0-2 açık, 3-4 riskli, 5 ve üstü kapalı.
+
+| Etken | Koşul | Puan |
+|---|---|---|
+| Yol tipi | asfalt / stabilize / toprak | 0 / 1 / 2 |
+| Kar | 10-29 cm / 30-49 cm / 50 cm ve üstü | 1 / 2 / 3 |
+| Rüzgâr | 40-59 km/s / 60 km/s ve üstü | 1 / 2 |
+| Rakım | en yüksek nokta 1800 m ve üstü | 1 |
+| Buzlanma | −10 °C ve altı | 1 |
+
+- **Elle girilen durum:** elle kapatılan yol hep kapalıdır. Elle riskli yapılan yol en az risklidir. Elle "açık" havanın kararını değiştirmez.
+- **Rota:** bir yerleşimden en düşük maliyetli hastaneyi Dijkstra ile bulur. Standart araç sadece açık yoldan, 4x4 açık ve riskli yoldan gider. Riskli yolun uzunluğu 1,5 kat sayılır. Yol yoksa sonuç `ULAŞILAMAZ` olur.
+- `veri/ornek_testler.json` içindeki 5 yol ve 2 rota örneği testlerde her seferinde denetlenir.
+
 ## Kurulum ve çalıştırma
 
 Python 3.10 veya üstü gerekir.
@@ -43,10 +60,12 @@ Uçları denemek için: http://localhost:8000/docs
 |---|---|---|
 | GET | `/api/yerlesimler?ilce=&sirala=&yon=` | Yerleşim listesi. `sirala`: ad, rakim, nufus. `yon`: artan, azalan |
 | GET | `/api/yerlesimler/{id}` | Yerleşim detayı, bağlı yollar, komşular |
-| GET | `/api/yollar?durum=&tip=&hava_bolgesi=` | Yol listesi |
-| GET | `/api/yollar/{id}` | Tek yol |
+| GET | `/api/yollar?durum=&tip=&hava_bolgesi=&saat=` | Yol listesi. `saat` verilirse her yolun puanı, etkenleri ve o saatteki durumu gelir |
+| GET | `/api/yollar/{id}?saat=` | Tek yol |
 | PATCH | `/api/yollar/{id}/durum` | Durumu değiştirir. Gövde: `{"durum", "kim", "gerekce"}` |
 | GET | `/api/yollar/{id}/gecmis` | Yolun değişiklik geçmişi |
+| GET | `/hava?ilce=Hizan&saat=05` | İlçenin o saatteki havası (`/api/hava` da olur) |
+| GET | `/api/rota?kaynak=K06&arac=4x4&saat=07` | En yakın hastane, maliyet ve yol listesi. `arac`: 4x4, standart |
 | GET | `/api/ulasim/kesilen-koyler` | Hiçbir hastaneye gidemeyen köyler ve toplam nüfus |
 
 Kullanılmayan filtreyi adrese hiç yazmayın. Hatalar `{"hata": "açıklama"}` biçiminde döner:
@@ -58,7 +77,8 @@ Kullanılmayan filtreyi adrese hiç yazmayın. Hatalar `{"hata": "açıklama"}` 
 
 ```
 veri/*.json → ice_aktar.py → SQLite → sorgular.py → main.py → web/
-              denetler, yazar          iş kuralları  API       ekran
+              denetler, yazar          ↑             API       ekran
+                                       risk.py (puan), rota.py (en yakın hastane)
 ```
 
 Teknolojiler: Python, FastAPI, SQLite, JavaScript, Leaflet, MapLibre, OpenStreetMap.

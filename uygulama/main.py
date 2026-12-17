@@ -76,11 +76,16 @@ def gecmis(yol_id: str):
     return sorgular.yol_gecmisi(yol_id)
 
 
-# ---------- Hava ----------
+# ---------- Hava ve rota ----------
 @app.get("/hava")  # görev metnindeki örnek adres
 @app.get("/api/hava")
 def hava(ilce: str, saat: str):
     return sorgular.hava_getir(ilce, saat)
+
+
+@app.get("/api/rota")
+def rota(kaynak: str, arac: str, saat: str):
+    return sorgular.hastane_rotasi(kaynak, arac, saat)
 
 
 # ---------- Ulaşım ----------

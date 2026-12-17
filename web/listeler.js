@@ -102,12 +102,14 @@ function sekmeYap(ad, panel, acik) {
       sekme.panel.hidden = sekme.dugme !== dugme;
       sekme.dugme.setAttribute("aria-selected", String(sekme.dugme === dugme));
     }
+    haberVer("sekme-degisti", ad);
   });
   return { dugme, panel };
 }
 const sekmeler = [
   sekmeYap("Yollar", el("div", { role: "tabpanel", "aria-label": "Yollar" }, yolFormu, yolListesi), true),
   sekmeYap("Yerleşimler", el("div", { role: "tabpanel", "aria-label": "Yerleşimler" }, yerlesimFormu, yerlesimListesi), false),
+  sekmeYap("Rota", rotaPaneli, false), // rota.js hazırlar
 ];
 document.querySelector("#listeler").append(
   el("div", { class: "sekmeler", role: "tablist" }, ...sekmeler.map((s) => s.dugme)),
