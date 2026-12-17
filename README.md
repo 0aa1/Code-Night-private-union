@@ -33,6 +33,42 @@ Bitlis'te kar ve tipi köy yollarını saatler içinde kapatabiliyor. Kış Kalk
 - **Yedek rotalar:** bulunan rotalardan birer yol kapatılıp yeniden aranır, en iyiden sonraki en ucuz iki rota gösterilir. Yedeği olmayan yol varsa ekranda uyarı çıkar.
 - `veri/ornek_testler.json` içindeki 5 yol ve 2 rota örneği testlerde her seferinde denetlenir.
 
+## Modül 3: Docker ile çalıştırma
+
+Docker, bir uygulamayı ve ihtiyaç duyduğu Python paketlerini bir arada çalıştırır. Docker Compose, çekirdek ve ajanı tek komutla yönetir. Docker ve Compose kuruluysa proje klasöründe çalıştır:
+
+```sh
+docker compose up
+```
+
+`.env` dosyası isteğe bağlıdır. Kod değişikliğinden sonra görüntüyü yeniden hazırlamak için `docker compose up --build` kullan. İki servisin birlikte açılması için çekirdeğin `/health` adresi ve Yaman'ın hazırladığı `ajan/main.py` ile ajanın `/health` adresi aynı sürümde bulunmalıdır.
+
+```text
+Tarayıcı → http://localhost:8000 → çekirdek → yol ve hava verisi
+Soru     → http://localhost:8001 → ajan → http://cekirdek:8000
+```
+
+Her servis kendi `/health` adresine Python ile istek göndererek çalışıp çalışmadığını kontrol eder. Compose, ajanı başlatmadan önce çekirdeğin bu kontrolü geçmesini bekler.
+
+Ortam değişkenleri, program açılırken verilen ayarlardır. Değerleri değiştirmek için `.env.ornek` dosyasını `.env` adıyla kopyalayabilirsin. Gerçek anahtarları yerel `.env` dosyanda tut.
+
+| Ayar | Kim kullanır? | Varsayılan ve görevi |
+|---|---|---|
+| `SERVIS_ANAHTARI` | İkisi de | `gelistirme-anahtari`. İki servis aynı anahtarı kullanır. |
+| `HAVA_KAYNAGI` | Çekirdek | `veri/hava.json`. Çekirdeğin çalıştığı ortam içindeki hava dosyası. |
+| `CEKIRDEK_ADRESI` | Ajan | `http://cekirdek:8000`. Compose bu adresi ayarlar. |
+| `YAPAY_ZEKA_ANAHTARI` | Ajan | İsteğe bağlı. Dış yapay zekâ hizmetinin anahtarı. |
+| `YAPAY_ZEKA_ADRESI` | Ajan | İsteğe bağlı. Dış yapay zekâ hizmetinin adresi. |
+| `YAPAY_ZEKA_MODELI` | Ajan | İsteğe bağlı. Dış yapay zekâ hizmetinde kullanılacak model. |
+
+Örnek soru “Dereboyu'ndan saat 03.00'te 4×4 ile hangi hastaneye gidebilirim?” Ajan için taslak istek aşağıdadır. Son adresi ve gönderilecek alanı ajan kodu belirler.
+
+```sh
+curl -X POST http://localhost:8001/sor \
+  -H 'Content-Type: application/json' \
+  -d '{"soru":"Dereboyu’ndan saat 03.00’te 4x4 ile hangi hastaneye gidebilirim?"}'
+```
+
 ## Kurulum ve çalıştırma
 
 Python 3.10 veya üstü gerekir.
