@@ -4,6 +4,8 @@ const yolCizgileri = new Map();
 const yerlesimIsaretleri = [];
 const yolDesenleri = { acik: null, riskli: "10 7", kapali: "1 8" };
 let filtredekiYollar = null;
+let harita2b = null;        // rota çizimi de bu haritayı kullanır
+let yerlesimNoktalari = new Map(); // yerleşim id -> [lat, lon]
 
 function yolRenginiGuncelle(yol) {
   yolCizgileri.get(yol.id)?.setStyle({
@@ -26,6 +28,16 @@ function yolCiz(harita, yol, noktalar) {
   yolCizgileri.set(yol.id, cizgi);
   yolRenginiGuncelle(yol);
 }
+
+// Saat ya da durum değişince bütün çizgileri yeniden boyar.
+let boyamaIstegi = 0;
+async function yollariBoya() {
+  const buIstek = ++boyamaIstegi;
+  const yollar = await yollariGetir();
+  if (buIstek === boyamaIstegi) yollar.forEach(yolRenginiGuncelle);
+}
+dinle("saat-degisti", yollariBoya);
+dinle("durum-degisti", yollariBoya);
 
 dinle("yol-filtresi", (idler) => {
   filtredekiYollar = idler == null ? null : new Set(idler);
@@ -107,7 +119,9 @@ async function haritayiAc() {
   try {
     const [yerlesimler, yollar] = await Promise.all([api("/yerlesimler"), api("/yollar")]);
     const noktalar = new Map(yerlesimler.map(({ id, lat, lon }) => [id, [lat, lon]]));
-    harita.fitBounds([...noktalar.values()], { padding: [24, 24] });
+    harita2b = harita;
+    yerlesimNoktalari = noktalar;
+    harita.fitBounds([...noktalar.values()], { paddingTopLeft: [24, 24], paddingBottomRight: [24, 150] });
     for (const yol of yollar) yolCiz(harita, yol, noktalar);
     // Sınırlı etiket alanında hastanelere öncelik ver.
     for (const yerlesim of yerlesimler.toSorted((a, b) => Number(b.hastane) - Number(a.hastane))) {
@@ -159,6 +173,9 @@ async function yolDetayiniAc(yolId) {
 // Paneli ve formu kurar. Başarılı kayıtta panel yeniden çizilmez,
 // böylece formda yazılı değerler yerinde kalır.
 function yolPaneliKur(yol, gecmis) {
+  const riskKabi = el("div", {});
+  acikYolRiski = { id: yol.id, kap: riskKabi };
+  riskiYaz();
   const durumYeri = el("dd", {}, durumEtiketi(yol.durum));
   const gecmisKabi = el("div", {}, gecmisIcerigi(gecmis));
   const mesaj = el("p", { class: "mesaj", role: "status" });
@@ -221,6 +238,7 @@ function yolPaneliKur(yol, gecmis) {
   detayGoster(
     el("h2", {}, `${yol.baslangic_ad} → ${yol.bitis_ad}`),
     el("dl", {}, ...bilgiSatirlari(yol, durumYeri)),
+    riskKabi,
     el("h3", {}, "Durum değiştir"),
     form,
     el("h3", {}, "Geçmiş"),
@@ -233,13 +251,33 @@ function bilgiSatirlari(yol, durumYeri) {
   const satir = (ad, deger) => [el("dt", {}, ad), el("dd", {}, deger)];
   return [
     satir("Yol", yol.id),
-    [el("dt", {}, "Durum"), durumYeri],
+    [el("dt", {}, "Elle girilen durum"), durumYeri],
     satir("Uzunluk", sayi(yol.uzunluk_km, " km")),
     satir("Yol tipi", TIP_ADI[yol.tip] ?? "bilinmiyor"),
     satir("En yüksek rakım", sayi(yol.en_yuksek_rakim_m, " m")),
     satir("Hava bölgesi", yol.hava_bolgesi ?? "bilinmiyor"),
   ].flat();
 }
+
+// Saat seçiliyse puanın nereden geldiğini yazar. Form silinmesin diye sadece bu bölüm yenilenir.
+const ETKEN_ADI = { yol_tipi: "Yol tipi", kar: "Kar", ruzgar: "Rüzgâr", rakim: "Rakım", buzlanma: "Buzlanma" };
+let acikYolRiski = null;
+async function riskiYaz() {
+  if (!acikYolRiski) return;
+  const { id, kap } = acikYolRiski;
+  if (seciliSaat === null) return kap.replaceChildren();
+  const saat = seciliSaat;
+  const yol = await api(`/yollar/${id}?saat=${saat}`);
+  if (kap !== acikYolRiski.kap || saat !== seciliSaat) return; // bu arada başka yol veya saat seçildi
+  const { kar_cm, ruzgar_kmh, sicaklik_c } = yol.hava;
+  kap.replaceChildren(
+    el("h3", {}, `Saat ${saatYazisi(saat)} riski`),
+    el("p", {}, durumEtiketi(yol.durum), ` ${yol.puan} puan`),
+    el("p", {}, `${yol.hava_bolgesi}: kar ${sayi(kar_cm, " cm")}, rüzgâr ${sayi(ruzgar_kmh, " km/s")}, ${sayi(sicaklik_c, " °C")}`),
+    el("dl", {}, ...Object.entries(yol.etkenler).flatMap(([etken, puan]) => [el("dt", {}, ETKEN_ADI[etken]), el("dd", {}, `+${puan}`)])));
+}
+dinle("saat-degisti", riskiYaz);
+dinle("durum-degisti", riskiYaz);
 
 function mesajYaz(yer, metin, tur = "") {
   yer.className = tur ? `mesaj ${tur}` : "mesaj";
