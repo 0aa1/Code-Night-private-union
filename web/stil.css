@@ -25,7 +25,8 @@ main:has(#detay:not([hidden])) { grid-template-columns: 390px 1fr 360px; }
 .liste, #detay { background: var(--kagit); min-height: 0; overflow-y: auto; }
 .liste { border-right: 1px solid var(--cizgi); display: flex; flex-direction: column; }
 .liste [role=tabpanel] { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#harita { background: #dfe7ea; min-height: 0; z-index: 0; }
+/* position burada yazmazsa Leaflet kendi değerini koyar ve harita 0 yükseklikte kalır */
+#harita { position: relative; background: #dfe7ea; min-height: 0; z-index: 0; }
 
 .sekmeler { display: flex; }
 .sekmeler button { flex: 1; padding: 13px 8px 10px; border: 0; border-bottom: 3px solid var(--cizgi); background: none; font-weight: 600; color: var(--soluk); cursor: pointer; }
