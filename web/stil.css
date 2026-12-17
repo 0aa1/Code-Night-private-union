@@ -97,3 +97,22 @@ fieldset .kapali:checked + span { background: var(--kapali); border-color: var(-
   #detay { position: fixed; inset: 0; width: 100%; z-index: 2000; }
 }
 @media (prefers-reduced-motion: no-preference) { .yol-cizgi { transition: stroke .3s, stroke-opacity .2s; } }
+
+/* Kişi 2 */
+.yerlesim-simge {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--asfalt);
+  color: #fff;
+  font: 700 10px/1 Overpass, sans-serif;
+  box-shadow: 0 1px 3px #0006;
+}
+.hastane-isareti .yerlesim-simge {
+  border-radius: 4px;
+  background: var(--tabela);
+  font-size: 13px;
+}
