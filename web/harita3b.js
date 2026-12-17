@@ -137,9 +137,12 @@ function yerlesimEkle3b(harita, yer) {
   new maplibregl.Marker({ element: isaret, anchor: "bottom", offset: [0, -6] }).setLngLat([yer.lon, yer.lat]).addTo(harita);
 }
 
+let guncelleme3b = 0;
 async function yollariGuncelle3b() {
   if (!harita3b) return;
-  const yollar = await api("/yollar");
+  const buIstek = ++guncelleme3b;
+  const yollar = await yollariGetir();
+  if (buIstek !== guncelleme3b) return; // daha yeni bir saat seçildi
   harita3b.getSource("yollar").setData({ type: "FeatureCollection", features: yollar.map((yol) => ({
     type: "Feature", properties: { id: yol.id, durum: yol.durum },
     geometry: { type: "LineString", coordinates: [harita3b.konumlar.get(yol.baslangic), harita3b.konumlar.get(yol.bitis)] },
@@ -151,5 +154,6 @@ async function yollariGuncelle3b() {
 
 dinle("yol-filtresi", (idler) => { filtredekiler3b = new Set(idler); yollariGuncelle3b(); });
 dinle("durum-degisti", yollariGuncelle3b);
+dinle("saat-degisti", yollariGuncelle3b);
 // Detay paneli açılınca harita alanı daralır, 3D tuvali de ona uysun.
 new ResizeObserver(() => { if (!ucBoyutlu.hidden) harita3b?.resize(); }).observe(haritaAlani);
