@@ -1,0 +1,124 @@
+"""İş kuralları. Veritabanını sadece bu dosya sorgular, API ve sonraki modüller bunu çağırır."""
+from datetime import datetime, timezone
+
+from .veritabani import baglan
+
+DURUMLAR = ("acik", "riskli", "kapali")
+TIPLER = ("asfalt", "stabilize", "toprak")
+SIRALAMALAR = ("ad", "rakim", "nufus")
+
+
+class Bulunamadi(Exception):
+    """İstenen kayıt yok. API bunu 404 yapar."""
+
+
+class GecersizIstek(Exception):
+    """Gönderilen değer kurala uymuyor. API bunu 400 yapar."""
+
+
+def _secenek_kontrol(ad, deger, izinliler):
+    if deger is not None and deger not in izinliler:
+        raise GecersizIstek(f"Geçersiz {ad}: '{deger}'. Olabilecekler: {', '.join(izinliler)}")
+
+
+# ---------- Yerleşimler ----------
+def yerlesimleri_listele(ilce=None, sirala="ad", yon="artan"):
+    _secenek_kontrol("sıralama", sirala, SIRALAMALAR)
+    _secenek_kontrol("yön", yon, ("artan", "azalan"))
+    # Sütun adı kullanıcıdan gelmez, bu sözlükten seçilir. SQL enjeksiyonu olmaz.
+    sutun = {"ad": "ad", "rakim": "rakim_m", "nufus": "nufus"}[sirala]
+    yon_sql = "DESC" if yon == "azalan" else "ASC"
+    with baglan() as vt:
+        satirlar = vt.execute(
+            # "sutun IS NULL" önce sıralanır: değeri bilinmeyenler her zaman sona gider, 0 sayılmaz.
+            f"SELECT * FROM yerlesimler WHERE (? IS NULL OR ilce = ?) ORDER BY {sutun} IS NULL, {sutun} {yon_sql}, id",
+            (ilce, ilce),
+        ).fetchall()
+    return [_yerlesim(s) for s in satirlar]
+
+
+def yerlesim_detayi(yerlesim_id):
+    with baglan() as vt:
+        satir = vt.execute("SELECT * FROM yerlesimler WHERE id = ?", (yerlesim_id,)).fetchone()
+        if satir is None:
+            raise Bulunamadi(f"'{yerlesim_id}' numaralı yerleşim yok")
+        # Yollar çift yönlü: yerleşim yolun başında da sonunda da olabilir.
+        yollar = vt.execute(
+            YOL_SORGUSU + " WHERE y.baslangic = ? OR y.bitis = ? ORDER BY y.uzunluk_km", (yerlesim_id, yerlesim_id)
+        ).fetchall()
+    detay = _yerlesim(satir)
+    detay["bagli_yollar"] = [dict(y) for y in yollar]
+    detay["komsular"] = []
+    for y in yollar:
+        diger = "bitis" if y["baslangic"] == yerlesim_id else "baslangic"
+        detay["komsular"].append({
+            "id": y[diger], "ad": y[f"{diger}_ad"], "yol_id": y["id"],
+            "uzunluk_km": y["uzunluk_km"], "durum": y["durum"],
+        })
+    return detay
+
+
+def _yerlesim(satir):
+    kayit = dict(satir)
+    kayit["hastane"] = bool(kayit["hastane"])
+    return kayit
+
+
+# ---------- Yollar ----------
+YOL_SORGUSU = """
+SELECT y.*, b.ad AS baslangic_ad, s.ad AS bitis_ad
+FROM yollar y
+JOIN yerlesimler b ON b.id = y.baslangic
+JOIN yerlesimler s ON s.id = y.bitis
+"""
+
+
+def yollari_listele(durum=None, tip=None, hava_bolgesi=None):
+    _secenek_kontrol("durum", durum, DURUMLAR)
+    _secenek_kontrol("tip", tip, TIPLER)
+    with baglan() as vt:
+        satirlar = vt.execute(
+            YOL_SORGUSU + """ WHERE (? IS NULL OR y.durum = ?)
+                                AND (? IS NULL OR y.tip = ?)
+                                AND (? IS NULL OR y.hava_bolgesi = ?)
+                              ORDER BY y.id""",
+            (durum, durum, tip, tip, hava_bolgesi, hava_bolgesi),
+        ).fetchall()
+    return [dict(s) for s in satirlar]
+
+
+def yol_getir(yol_id):
+    with baglan() as vt:
+        return _yol_getir(vt, yol_id)
+
+
+def _yol_getir(vt, yol_id):
+    satir = vt.execute(YOL_SORGUSU + " WHERE y.id = ?", (yol_id,)).fetchone()
+    if satir is None:
+        raise Bulunamadi(f"'{yol_id}' numaralı yol yok")
+    return dict(satir)
+
+
+def yol_durumu_degistir(yol_id, yeni_durum, kim, gerekce):
+    """Yolun durumunu değiştirir ve değişikliği geçmişe yazar. İkisi birlikte olur ya da hiçbiri olmaz."""
+    with baglan() as vt:
+        yol = _yol_getir(vt, yol_id)  # önce 404, sonra 400
+        _secenek_kontrol("durum", yeni_durum, DURUMLAR)
+        kim, gerekce = kim.strip(), gerekce.strip()
+        if not kim or not gerekce:
+            raise GecersizIstek("Değişikliği kimin yaptığı ve gerekçesi boş olamaz")
+        if yeni_durum == yol["durum"]:
+            raise GecersizIstek(f"Yol zaten '{yeni_durum}' durumunda")
+        vt.execute("UPDATE yollar SET durum = ? WHERE id = ?", (yeni_durum, yol_id))
+        vt.execute(
+            "INSERT INTO durum_gecmisi (yol_id, kim, zaman, eski_durum, yeni_durum, gerekce) VALUES (?, ?, ?, ?, ?, ?)",
+            (yol_id, kim, datetime.now(timezone.utc).isoformat(timespec="seconds"), yol["durum"], yeni_durum, gerekce),
+        )
+        return _yol_getir(vt, yol_id)
+
+
+def yol_gecmisi(yol_id):
+    with baglan() as vt:
+        _yol_getir(vt, yol_id)
+        satirlar = vt.execute("SELECT * FROM durum_gecmisi WHERE yol_id = ? ORDER BY id DESC", (yol_id,)).fetchall()
+    return [dict(s) for s in satirlar]

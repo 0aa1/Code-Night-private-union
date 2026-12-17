@@ -1,0 +1,80 @@
+"""API uçları ve web sayfası. Burada iş kuralı yok, sadece sorgular.py çağrılır."""
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from . import ice_aktar, sorgular
+from .veritabani import KOK
+
+
+@asynccontextmanager
+async def baslangic(_):
+    ice_aktar.bossa_aktar()  # ilk açılışta veriyi kendisi yükler
+    yield
+
+
+app = FastAPI(title="Kış Kalkanı API", description="Bitlis köy yolları karar destek sistemi", lifespan=baslangic)
+
+
+# ---------- Hatalar: hepsi {"hata": "..."} biçiminde ----------
+@app.exception_handler(sorgular.Bulunamadi)
+async def bulunamadi(_, hata):
+    return JSONResponse({"hata": str(hata)}, status_code=404)
+
+
+@app.exception_handler(sorgular.GecersizIstek)
+async def gecersiz(_, hata):
+    return JSONResponse({"hata": str(hata)}, status_code=400)
+
+
+@app.exception_handler(RequestValidationError)
+async def eksik_alan(_, hata):
+    # FastAPI eksik veya bozuk gövdede 422 döndürür, görev 400 istiyor.
+    alanlar = ", ".join(str(h["loc"][-1]) for h in hata.errors())
+    return JSONResponse({"hata": f"Eksik veya hatalı alan: {alanlar}"}, status_code=400)
+
+
+# ---------- Yerleşimler ----------
+@app.get("/api/yerlesimler")
+def yerlesimler(ilce: str | None = None, sirala: str = "ad", yon: str = "artan"):
+    return sorgular.yerlesimleri_listele(ilce, sirala, yon)
+
+
+@app.get("/api/yerlesimler/{yerlesim_id}")
+def yerlesim(yerlesim_id: str):
+    return sorgular.yerlesim_detayi(yerlesim_id)
+
+
+# ---------- Yollar ----------
+@app.get("/api/yollar")
+def yollar(durum: str | None = None, tip: str | None = None, hava_bolgesi: str | None = None):
+    return sorgular.yollari_listele(durum, tip, hava_bolgesi)
+
+
+@app.get("/api/yollar/{yol_id}")
+def yol(yol_id: str):
+    return sorgular.yol_getir(yol_id)
+
+
+class DurumDegisikligi(BaseModel):
+    durum: str
+    kim: str
+    gerekce: str
+
+
+@app.patch("/api/yollar/{yol_id}/durum")
+def durum_degistir(yol_id: str, istek: DurumDegisikligi):
+    return sorgular.yol_durumu_degistir(yol_id, istek.durum, istek.kim, istek.gerekce)
+
+
+@app.get("/api/yollar/{yol_id}/gecmis")
+def gecmis(yol_id: str):
+    return sorgular.yol_gecmisi(yol_id)
+
+
+# Web sayfası en sonda: /api dışındaki her adres web/ klasöründen gelir.
+app.mount("/", StaticFiles(directory=KOK / "web", html=True), name="web")

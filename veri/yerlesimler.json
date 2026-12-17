@@ -1,0 +1,213 @@
+{
+  "koyler": [
+    {
+      "ad": "Karapınar",
+      "id": "K01",
+      "lon": 42.075,
+      "rakim_m": 1620,
+      "lat": 38.452,
+      "ilce": "Merkez",
+      "nufus": 410
+    },
+    {
+      "ilce": "Merkez",
+      "lat": 38.372,
+      "rakim_m": 1710,
+      "nufus": 260,
+      "lon": 42.172,
+      "ad": "Ilıcak",
+      "id": "K02"
+    },
+    {
+      "rakim_m": 1890,
+      "lat": 38.268,
+      "ilce": "Hizan",
+      "lon": 42.33,
+      "ad": "Çatakbaşı",
+      "nufus": 180,
+      "id": "K03"
+    },
+    {
+      "ad": "Yaylakonak",
+      "nufus": 95,
+      "rakim_m": 2050,
+      "id": "K04",
+      "ilce": "Hizan",
+      "lon": 42.381,
+      "lat": 38.292
+    },
+    {
+      "lat": 38.247,
+      "id": "K05",
+      "ad": "Dereboyu",
+      "ilce": "Hizan",
+      "lon": 42.372,
+      "rakim_m": 1420,
+      "nufus": 520
+    },
+    {
+      "ad": "Taşlıyamaç",
+      "id": "K06",
+      "lon": 41.861,
+      "nufus": 230,
+      "lat": 38.452,
+      "ilce": "Mutki",
+      "rakim_m": 1780
+    },
+    {
+      "lon": 41.889,
+      "rakim_m": 1350,
+      "ad": "Kayalıdere",
+      "ilce": "Mutki",
+      "nufus": 610,
+      "lat": 38.431,
+      "id": "K07"
+    },
+    {
+      "lat": 38.488,
+      "ad": "Sarıçiçek",
+      "id": "K08",
+      "ilce": "Mutki",
+      "nufus": 120,
+      "lon": 41.842,
+      "rakim_m": 1960
+    },
+    {
+      "ilce": "Tatvan",
+      "nufus": 740,
+      "lat": 38.541,
+      "lon": 42.312,
+      "rakim_m": 1680,
+      "id": "K09",
+      "ad": "Gölkenarı"
+    },
+    {
+      "rakim_m": 2120,
+      "ad": "Kartalkaya",
+      "id": "K10",
+      "lon": 42.371,
+      "lat": 38.612,
+      "ilce": "Tatvan",
+      "nufus": 85
+    },
+    {
+      "lon": 42.441,
+      "nufus": 390,
+      "id": "K11",
+      "lat": 38.718,
+      "rakim_m": 1760,
+      "ad": "Selçukbağ",
+      "ilce": "Ahlat"
+    },
+    {
+      "nufus": 150,
+      "ad": "Süphanaltı",
+      "lat": 38.862,
+      "ilce": "Adilcevaz",
+      "id": "K12",
+      "rakim_m": 1980,
+      "lon": 42.781
+    },
+    {
+      "lat": 38.828,
+      "rakim_m": 1690,
+      "ilce": "Adilcevaz",
+      "ad": "Cevizlik",
+      "lon": 42.695,
+      "id": "K13",
+      "nufus": 470
+    },
+    {
+      "lat": 38.603,
+      "id": "K14",
+      "nufus": 560,
+      "ad": "Ovacık",
+      "ilce": "Güroymak",
+      "lon": 42.061,
+      "rakim_m": 1450
+    },
+    {
+      "lon": 42.088,
+      "rakim_m": 1830,
+      "nufus": 210,
+      "id": "K15",
+      "ilce": "Güroymak",
+      "lat": 38.548,
+      "ad": "Bozdağ"
+    },
+    {
+      "lat": 38.336,
+      "ilce": "Merkez",
+      "id": "K16",
+      "ad": "Kuşkonağı",
+      "rakim_m": 1900,
+      "nufus": 140,
+      "lon": 42.205
+    }
+  ],
+  "merkezler": [
+    {
+      "lon": 42.108,
+      "ilce": "Merkez",
+      "ad": "Bitlis Merkez",
+      "id": "M",
+      "hastane": true,
+      "lat": 38.401,
+      "rakim_m": 1545
+    },
+    {
+      "id": "TAT",
+      "lat": 38.502,
+      "ilce": "Tatvan",
+      "ad": "Tatvan",
+      "hastane": true,
+      "rakim_m": 1650,
+      "lon": 42.281
+    },
+    {
+      "rakim_m": 1720,
+      "hastane": true,
+      "ad": "Ahlat",
+      "lat": 38.752,
+      "ilce": "Ahlat",
+      "id": "AHL",
+      "lon": 42.482
+    },
+    {
+      "ad": "Adilcevaz",
+      "hastane": true,
+      "id": "ADC",
+      "rakim_m": 1700,
+      "lon": 42.731,
+      "lat": 38.803,
+      "ilce": "Adilcevaz"
+    },
+    {
+      "lat": 38.224,
+      "hastane": true,
+      "ilce": "Hizan",
+      "lon": 42.425,
+      "id": "HIZ",
+      "rakim_m": 1250,
+      "ad": "Hizan"
+    },
+    {
+      "id": "MUT",
+      "lon": 41.921,
+      "ilce": "Mutki",
+      "ad": "Mutki",
+      "lat": 38.408,
+      "hastane": true,
+      "rakim_m": 1150
+    },
+    {
+      "ad": "Güroymak",
+      "lat": 38.577,
+      "ilce": "Güroymak",
+      "id": "GUR",
+      "hastane": true,
+      "rakim_m": 1400,
+      "lon": 42.02
+    }
+  ]
+}
