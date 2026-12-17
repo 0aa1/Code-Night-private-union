@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kış Kalkanı</title>
-  <link rel="stylesheet" href="leaflet/leaflet.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b4ea2'/%3E%3Cpath d='M16 5 4 27h24z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="stil.css">
 </head>
 <body>
@@ -15,15 +16,14 @@
   </header>
   <main>
     <section id="listeler" class="liste" aria-label="Listeler"></section>  <!-- Kişi 3: listeler.js doldurur -->
-    <div id="harita" aria-label="Bitlis yol haritası"></div>               <!-- Kişi 2: harita.js doldurur -->
+    <div class="harita-alani"><div id="harita" aria-label="Bitlis yol haritası"></div></div>  <!-- Kişi 2: harita.js doldurur -->
     <aside id="detay" aria-live="polite" hidden></aside>                   <!-- Yol: Kişi 2, yerleşim: Kişi 3 -->
   </main>
-  <script src="leaflet/leaflet.js"></script>
+  <script src="maplibre/maplibre-gl.js"></script>
   <script src="ortak.js"></script>
   <script src="harita.js"></script>
   <script src="rota.js"></script>
   <script src="listeler.js"></script>
-  <script src="harita3b.js"></script>
   <script src="saat.js"></script>
   <script src="rota-cizim.js"></script>
 </body>

@@ -12,7 +12,7 @@ Bitlis'te kar ve tipi köy yollarını saatler içinde kapatabiliyor. Kış Kalk
 - Haritada yolları duruma göre renklendirir: açık yeşil, riskli turuncu, kapalı kırmızı.
 - Yol durumunu değiştirir. Kimin, ne zaman, neyi, neden değiştirdiği geçmişe yazılır.
 - Her yerleşimin komşularını ve bağlı yollarını gösterir.
-- Bitlis'in gerçek dağları üstünde 3D harita görünümü sunar (internet gerekir).
+- Sade bir haritada gerçek arazi, sokak ve binaları gösterir. "3D görünüm" aynı haritayı eğer, dağlar ve binalar yükselir (zemin için internet gerekir).
 - Valiliğin kapatma listesini sisteme işler, hastaneye ulaşımı kesilen köyleri bulur.
 
 ## Modül 2: Risk motoru ve rota
@@ -81,9 +81,20 @@ veri/*.json → ice_aktar.py → SQLite → sorgular.py → main.py → web/
                                        risk.py (puan), rota.py (en yakın hastane)
 ```
 
-Teknolojiler: Python, FastAPI, SQLite, JavaScript, Leaflet, MapLibre, OpenStreetMap.
+Teknolojiler: Python, FastAPI, SQLite, JavaScript, MapLibre, OpenStreetMap (OpenFreeMap).
+
+## Haritadaki yol çizgileri
+
+Veride sadece yolların iki ucu var. Çizgiler `web/yol-cizimleri.json` dosyasında durur ve bir kez hazırlanmıştır:
+
+- 21 yol gerçek güzergâhını izler (OpenStreetMap). Her 10 metrede yön ölçülür, dönen yerlere 2 metrede bir eğri noktası konur.
+- 9 köy yolu temsilidir: gerçek yolun uzunluğu verideki km'ye uymuyor. Var olan köy yollarını izler, yol yoksa dağın eğimine göre kıvrılır. Yol detayında "temsili" yazar.
+- Aynı yolu paylaşan kayıtlar yan yana çizilir, renkleri karışmaz.
+
+Çizgiler sadece görünüm içindir. Risk ve rota her zaman verideki `uzunluk_km` ile hesaplanır.
 
 ## Veriyle ilgili notlar
 
 - **Y11 (Hizan - Yaylakonak) çelişkili:** en yüksek noktası 1950 m yazıyor, ama bağladığı Yaylakonak 2050 m'de. Veriyi değiştirmedik, aktarırken uyarı veriyoruz.
+- **Y14 (Karapınar - Kuşkonağı) çelişkili:** uzunluğu 12 km yazıyor, ama verilen konumlar arası kuş uçuşu 17,2 km. Değiştirmedik, hesaplarda 12 km kullanılır.
 - İlçe merkezlerinin nüfusu veride yok. Sıfır saymıyoruz, "bilinmiyor" diye gösterip sıralamada sona koyuyoruz.
