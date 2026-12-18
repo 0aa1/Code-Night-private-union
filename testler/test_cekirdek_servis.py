@@ -41,7 +41,7 @@ def test_3_3_gorevdeki_soru(istemci):
 def test_3_2_ulasilamazsa_engelleyen_yollar_gelir(istemci):
     sonuc = karar(istemci, "K03", "4x4", 3)
     assert (sonuc["sonuc"], sonuc["yollar"]) == ("ULAŞILAMAZ", [])
-    assert {(y["id"], y["puan"]) for y in sonuc["engelleyen_yollar"]} == {("Y09", 6), ("Y10", 7), ("Y12", 7)}
+    assert {(y["id"], y["puan"]) for y in sonuc["engelleyen_yollar"]} == {("Y09", 7), ("Y10", 8), ("Y12", 8)}
 
 
 def test_3_2_standart_araci_riskli_yol_da_engeller(istemci):

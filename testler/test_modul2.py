@@ -13,8 +13,8 @@ YOL_ORNEKLERI = [o for o in ORNEKLER if "yol" in o]
 ROTA_ORNEKLERI = [o for o in ORNEKLER if "sorgu" in o]
 
 
-def puan(tip="asfalt", rakim=1000, kar=0, ruzgar=0, sicaklik=0):
-    hava = {"kar_cm": kar, "ruzgar_kmh": ruzgar, "sicaklik_c": sicaklik}
+def puan(tip="asfalt", rakim=1000, kar=0, ruzgar=0, sicaklik=0, saat=12):
+    hava = {"saat": saat, "kar_cm": kar, "ruzgar_kmh": ruzgar, "sicaklik_c": sicaklik}
     return sum(risk.risk_etkenleri({"tip": tip, "en_yuksek_rakim_m": rakim}, hava).values())
 
 
@@ -53,7 +53,9 @@ def test_2_2_elle_girilen_durum_kurallari(puani, elle, beklenen):
 def test_2_2_organizatorun_yol_ornekleri(istemci, ornek):
     yollar = {y["id"]: y for y in istemci.get(f"/api/yollar?saat={ornek['saat']}").json()}
     yol = yollar[ornek["yol"]]
-    assert (yol["puan"], yol["durum"]) == (ornek["beklenen_skor"], ornek["beklenen_durum"])
+    # Örnekler Valilik kararından (S4) önce yazıldı. O iki ek puan çıkınca aynı sonuç gelmeli.
+    eski_puan = yol["puan"] - yol["etkenler"]["gece"] - yol["etkenler"]["camur"]
+    assert (eski_puan, risk.puandan_durum(eski_puan)) == (ornek["beklenen_skor"], ornek["beklenen_durum"])
 
 
 def test_2_2_elle_kapatilan_yol_her_saat_kapalidir(istemci):
