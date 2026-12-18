@@ -26,7 +26,7 @@ function haritaStili() {
   const sokak = (id, renk, kenar) => ({ id, type: "line", source: "osm", "source-layer": "transportation", filter: ["in", ["get", "class"], ["literal", ARABA_YOLLARI]],
     layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": renk, "line-width": sokakGenisligi(kenar) } });
   const yazi = (id, katman, boyut, renk, ek = {}) => ({ id, type: "symbol", source: "osm", "source-layer": katman,
-    layout: { "text-field": ["coalesce", ["get", "name:tr"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": boyut, ...ek }, paint: { "text-color": renk, "text-halo-color": "#ffffff", "text-halo-width": 1.5 } });
+    layout: { "text-field": ["coalesce", ["get", "name:tr"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": boyut, ...ek }, paint: { "text-color": renk, "text-halo-color": "#08100f", "text-halo-width": 1.5 } });
   return {
     version: 8,
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
@@ -34,19 +34,22 @@ function haritaStili() {
       osm: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
       golgeKaynagi: yukseklikKaynagi(), // harita motoru gölge ve 3D arazi için ayrı kaynak istiyor
       araziKaynagi: yukseklikKaynagi(),
+      uydu: { type: "raster", tileSize: 256, maxzoom: 14, tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg"],
+        attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2020)' },
     },
     layers: [ // alttan üste doğru çizilir
-      { id: "arazi", type: "background", paint: { "background-color": "#f4f5f2" } },
-      { id: "orman", type: "fill", source: "osm", "source-layer": "landcover", filter: ["==", ["get", "class"], "wood"], paint: { "fill-color": "#dcebd9" } },
-      { id: "golge", type: "hillshade", source: "golgeKaynagi", paint: { "hillshade-exaggeration": 0.24, "hillshade-shadow-color": "#8a99a5", "hillshade-highlight-color": "#ffffff" } },
-      { id: "su", type: "fill", source: "osm", "source-layer": "water", paint: { "fill-color": "#a5d0e8" } },
-      sokak("sokak-kenari", "#74818c", 2),
-      sokak("sokak", ["match", ["get", "class"], ["motorway", "trunk", "primary"], "#ffe9a8", "#ffffff"], 0),
-      { id: "bina-kenari", type: "line", source: "osm", "source-layer": "building", minzoom: 13, paint: { "line-color": "#75624d", "line-width": 1.6 } },
+      { id: "arazi", type: "background", paint: { "background-color": "#1a2a27" } },
+      { id: "orman", type: "fill", source: "osm", "source-layer": "landcover", filter: ["==", ["get", "class"], "wood"], paint: { "fill-color": "#1f3a30" } },
+      { id: "golge", type: "hillshade", source: "golgeKaynagi", paint: { "hillshade-exaggeration": 0.24, "hillshade-shadow-color": "#060d0c", "hillshade-highlight-color": "#54706a" } },
+      { id: "uydu", type: "raster", source: "uydu", layout: { visibility: "none" } },
+      { id: "su", type: "fill", source: "osm", "source-layer": "water", paint: { "fill-color": "#0d3a47" } },
+      sokak("sokak-kenari", "#0d1715", 2),
+      sokak("sokak", ["match", ["get", "class"], ["motorway", "trunk", "primary"], "#7d7350", "#45574f"], 0),
+      { id: "bina-kenari", type: "line", source: "osm", "source-layer": "building", minzoom: 13, paint: { "line-color": "#0d1715", "line-width": 1.6 } },
       { id: "bina", type: "fill-extrusion", source: "osm", "source-layer": "building", minzoom: 13,
-        paint: { "fill-extrusion-color": "#d9c9b4", "fill-extrusion-height": ["max", 6, ["coalesce", ["get", "render_height"], 0]] } },
-      yazi("sokak-adi", "transportation_name", 12, "#46525c", { "symbol-placement": "line" }),
-      yazi("su-adi", "water_name", 14, "#2f6f96"),
+        paint: { "fill-extrusion-color": "#5d6f66", "fill-extrusion-height": ["max", 6, ["coalesce", ["get", "render_height"], 0]] } },
+      yazi("sokak-adi", "transportation_name", 12, "#b9cbc3", { "symbol-placement": "line" }),
+      yazi("su-adi", "water_name", 14, "#7fc0d4"),
     ],
   };
 }
@@ -84,8 +87,8 @@ function yolKatmanlariniEkle(harita) {
   const gorunurluk = ["case", ["get", "soluk"], 0.18, 1];
   const ust = "sokak-adi"; // yollarımız binaların üstünde, yazıların altında
   harita.addLayer({ id: "rota", type: "line", source: "rota", layout: yuvarlak, paint: {
-    "line-color": ["case", ["get", "secili"], "#6f97cb", "#b4bfc9"], "line-width": ["case", ["get", "secili"], 16, 12] } }, ust);
-  harita.addLayer({ id: "yol-kenari", type: "line", source: "yollar", layout: yuvarlak, paint: { "line-color": "#ffffff", "line-width": 8, "line-offset": yanaKaydir, "line-opacity": gorunurluk } }, ust);
+    "line-color": ["case", ["get", "secili"], "#ffcf33", "#6f8d85"], "line-width": ["case", ["get", "secili"], 16, 12] } }, ust);
+  harita.addLayer({ id: "yol-kenari", type: "line", source: "yollar", layout: yuvarlak, paint: { "line-color": "#08100f", "line-width": 8, "line-offset": yanaKaydir, "line-opacity": gorunurluk } }, ust);
   for (const [durum, desen] of Object.entries(yolDesenleri)) {
     harita.addLayer({ id: `yol-${durum}`, type: "line", source: "yollar", filter: ["==", ["get", "durum"], durum], layout: yuvarlak,
       paint: { "line-color": DURUM_RENGI[durum], "line-width": 4.5, "line-offset": yanaKaydir, "line-opacity": gorunurluk, ...(desen && { "line-dasharray": desen }) } }, ust);
@@ -99,13 +102,13 @@ function yerlesimKatmanlariniEkle(harita, yerlesimler) {
     { type: "Feature", properties: { id, ad, hastane }, geometry: { type: "Point", coordinates: [lon, lat] } }))) });
   const hastaneMi = ["get", "hastane"];
   harita.addLayer({ id: "yer-nokta", type: "circle", source: "yerlesimler", paint: {
-    "circle-radius": ["case", hastaneMi, 10, 6], "circle-color": ["case", hastaneMi, "#0b4ea2", "#1d2a33"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } });
+    "circle-radius": ["case", hastaneMi, 10, 6], "circle-color": ["case", hastaneMi, "#ffcf33", "#edf3ee"], "circle-stroke-color": "#08100f", "circle-stroke-width": 2 } });
   harita.addLayer({ id: "yer-h", type: "symbol", source: "yerlesimler", filter: hastaneMi,
-    layout: { "text-field": "H", "text-font": ["Noto Sans Bold"], "text-size": 13, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#ffffff" } });
+    layout: { "text-field": "H", "text-font": ["Noto Sans Bold"], "text-size": 13, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#221a00" } });
   // Adlar sığmazsa harita bazılarını kendisi gizler. Önce hastaneler yazılır.
   harita.addLayer({ id: "yer-ad", type: "symbol", source: "yerlesimler", layout: { "text-field": ["get", "ad"], "text-font": ["Noto Sans Bold"],
     "text-size": ["case", hastaneMi, 15, 13], "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.95, "symbol-sort-key": ["case", hastaneMi, 0, 1] },
-    paint: { "text-color": ["case", hastaneMi, "#0b4ea2", "#1d2a33"], "text-halo-color": "#ffffff", "text-halo-width": 2.2 } });
+    paint: { "text-color": ["case", hastaneMi, "#ffcf33", "#edf3ee"], "text-halo-color": "#08100f", "text-halo-width": 2.2 } });
 
   const yerler = ["yer-nokta", "yer-ad"], tiklanabilir = [...yerler, "yol-dokun"];
   harita.on("click", (olay) => { // yerleşim yolun üstündeyse yerleşim seçilir
@@ -139,12 +142,24 @@ function bakisiDegistir() {
   bakisDugmesi.textContent = egilecek ? "Düz görünüm" : "3D görünüm";
 }
 
+// Uydu görünümü: çizim zemin gizlenir, yerine gerçek uydu fotoğrafı gelir. Yollarımız ve yerleşimler üstte kalır.
+const CIZIM_KATMANLARI = ["orman", "golge", "su", "sokak-kenari", "sokak"];
+const uyduDugmesi = el("button", { type: "button", class: "bakis-dugmesi uydu-dugmesi", "aria-pressed": "false", onclick: uyduyuDegistir }, "Uydu görünümü");
+function uyduyuDegistir() {
+  if (!harita) return;
+  const uyduAcilacak = uyduDugmesi.getAttribute("aria-pressed") === "false";
+  harita.setLayoutProperty("uydu", "visibility", uyduAcilacak ? "visible" : "none");
+  for (const katman of CIZIM_KATMANLARI) harita.setLayoutProperty(katman, "visibility", uyduAcilacak ? "none" : "visible");
+  uyduDugmesi.setAttribute("aria-pressed", String(uyduAcilacak));
+  uyduDugmesi.textContent = uyduAcilacak ? "Çizim harita" : "Uydu görünümü";
+}
+
 const lejant = el("div", { class: "lejant", "aria-label": "Yol durumları" }, ...Object.entries(DURUM_ADI).map(([durum, ad]) => {
   const ornek = el("span", { "aria-hidden": "true" });
   ornek.style.borderTop = `4px ${{ acik: "solid", riskli: "dashed", kapali: "dotted" }[durum]} ${DURUM_RENGI[durum]}`;
   return el("div", {}, ornek, ad);
 }));
-document.querySelector("#harita").parentElement.append(lejant, bakisDugmesi);
+document.querySelector("#harita").parentElement.append(lejant, bakisDugmesi, uyduDugmesi);
 haritayiAc();
 
 let secimSayaci = 0; // her yeni seçimde artar; geç gelen cevaplar paneli ezmesin diye
