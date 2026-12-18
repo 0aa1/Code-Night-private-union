@@ -4,6 +4,45 @@ Bitlis'te kar ve tipi köy yollarını saatler içinde kapatabiliyor. Kış Kalk
 
 **Takım:** Private Union
 
+## Hızlı başlangıç
+
+**Docker ile (önerilen).** Docker Desktop açıkken proje klasöründe tek komut yeter, başka ayar gerekmez:
+
+```
+docker compose up --build
+```
+
+**Docker olmadan.** Python 3.10 veya üstü gerekir. Önce paketler kurulur, sonra iki servis iki ayrı pencerede açılır:
+
+```
+pip install -r requirements.txt
+python -m uvicorn uygulama.main:app --port 8000
+```
+
+```
+python -m uvicorn ajan.main:app --port 8001
+```
+
+İki yolda da aynı adresler açılır:
+
+| Ne | Adres |
+|---|---|
+| **Program (harita ve bütün ekranlar)** | **http://localhost:8000** |
+| Çekirdeğin uçlarını denemek | http://localhost:8000/docs |
+| Ajanın uçlarını denemek | http://localhost:8001/docs |
+| Sağlık kontrolü | http://localhost:8000/health ve http://localhost:8001/health |
+
+**2 dakikada denemek için:**
+
+1. Haritadaki saat çubuğunu 05:00'e getirin, yollar o saatin havasına göre renklenir.
+2. **Küreme** sekmesi: o saatte kaç kişinin hastaneye ulaşamadığı ve önce açılacak yollar.
+3. **Rota** sekmesi: Bozdağ'ı seçin. 05:00'te ulaşılamaz, 06:00'da Güroymak'a gidilir.
+4. **Sor** sekmesi: "Saat 10:00'da Taşlıyamaç'tan ambulans çıkarsa hangi hastaneye gider, hangi yoldan?"
+5. Bir yola tıklayın: puanın nereden geldiği, durum değiştirme ve geçmiş sağda açılır.
+6. **3D görünüm** ve **Uydu görünümü** düğmeleri haritanın sağındadır (zemin için internet gerekir).
+
+Testler: `python -m pytest`. Hangi isterin hangi dosyada olduğu en alttaki tablodadır.
+
 ## Neler yapıyor (Modül 1)
 
 - 7 ilçe merkezi, 16 köy ve 30 yolu JSON dosyalarından okuyup veritabanına yazar.
@@ -71,7 +110,7 @@ curl -X POST http://localhost:8001/soru \
   -d '{"soru":"Dereboyu’ndan saat 03.00’te 4x4 ile hangi hastaneye gidebilirim?"}'
 ```
 
-Haritadaki "Sor" sekmesinden de ajana soru sorulabilir. Docker kullanmadan çalıştırmak için ikinci bir pencerede ajanı da açın: `python -m uvicorn ajan.main:app --port 8001`.
+Haritadaki "Sor" sekmesinden de ajana soru sorulabilir. Windows'ta en kolayı http://localhost:8001/docs sayfasından denemektir.
 
 Ajan soruyu anlar, sayıları çekirdekten alır, sonra gerekçeyi yazar. Cevapta yedek rotaları, yedeği olmayan yolları ve soruyu nasıl anladığını (`anlasilan`) da yazar. Yapay zekâ anahtarı varsa kuralların çözemediği cümlede yapay zekâdan köy, saat ve araç önerisi alır, öneriyi denetler. Anahtar yoksa soruyu yazılı kurallarla çözer. Hava verisi alınamazsa cevapta `hava_verisi` alanı "son bilinen veri" olur ve alındığı saati yazar.
 
@@ -99,14 +138,7 @@ YAPAY_ZEKA_MODELI=gemini-3.8-flash
 
 ## Kurulum ve çalıştırma
 
-Python 3.10 veya üstü gerekir.
-
-```
-pip install -r requirements.txt
-python -m uvicorn uygulama.main:app --reload
-```
-
-Sonra http://localhost:8000 adresini açın. Veritabanı (`kis_kalkani.db`) ilk açılışta kendiliğinden oluşur.
+Çalıştırma adımları en üstteki "Hızlı başlangıç" bölümündedir. Veritabanı (`kis_kalkani.db`) ilk açılışta kendiliğinden oluşur.
 
 | Ne için | Komut |
 |---|---|
