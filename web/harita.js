@@ -25,7 +25,7 @@ const yukseklikKaynagi = () => ({ type: "raster-dem", encoding: "terrarium", til
 function haritaStili() {
   const sokak = (id, renk, kenar) => ({ id, type: "line", source: "osm", "source-layer": "transportation", filter: ["in", ["get", "class"], ["literal", ARABA_YOLLARI]],
     layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": renk, "line-width": sokakGenisligi(kenar) } });
-  const yazi = (id, katman, boyut, renk, ek = {}) => ({ id, type: "symbol", source: "osm", "source-layer": katman,
+  const yazi = (id, katman, boyut, renk, ek = {}, minzoom = 0) => ({ id, minzoom, type: "symbol", source: "osm", "source-layer": katman,
     layout: { "text-field": ["coalesce", ["get", "name:tr"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": boyut, ...ek }, paint: { "text-color": renk, "text-halo-color": "#08100f", "text-halo-width": 1.5 } });
   return {
     version: 8,
@@ -34,8 +34,9 @@ function haritaStili() {
       osm: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
       golgeKaynagi: yukseklikKaynagi(), // harita motoru gölge ve 3D arazi için ayrı kaynak istiyor
       araziKaynagi: yukseklikKaynagi(),
-      uydu: { type: "raster", tileSize: 256, maxzoom: 14, tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg"],
-        attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2020)' },
+      // 2024 fotoğrafı eski yıllardan daha keskin. tileSize 128: ekrana iki kat sık nokta gelir, görüntü netleşir.
+      uydu: { type: "raster", tileSize: 128, maxzoom: 14, tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg"],
+        attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024)' },
     },
     layers: [ // alttan üste doğru çizilir
       { id: "arazi", type: "background", paint: { "background-color": "#1a2a27" } },
@@ -48,7 +49,7 @@ function haritaStili() {
       { id: "bina-kenari", type: "line", source: "osm", "source-layer": "building", minzoom: 13, paint: { "line-color": "#0d1715", "line-width": 1.6 } },
       { id: "bina", type: "fill-extrusion", source: "osm", "source-layer": "building", minzoom: 13,
         paint: { "fill-extrusion-color": "#5d6f66", "fill-extrusion-height": ["max", 6, ["coalesce", ["get", "render_height"], 0]] } },
-      yazi("sokak-adi", "transportation_name", 12, "#b9cbc3", { "symbol-placement": "line" }),
+      yazi("sokak-adi", "transportation_name", 12, "#b9cbc3", { "symbol-placement": "line" }, 13.5), // uzaktan yol çizgisini bölmesin
       yazi("su-adi", "water_name", 14, "#7fc0d4"),
     ],
   };
@@ -79,10 +80,10 @@ async function haritayiAc() {
 }
 
 function yolKatmanlariniEkle(harita) {
-  harita.addSource("yollar", { type: "geojson", data: sekiller([]), tolerance: 0.1 });
+  harita.addSource("yollar", { type: "geojson", data: sekiller([]), tolerance: 0.7 });
   harita.addSource("rota", { type: "geojson", data: sekiller([]) });
   const yuvarlak = { "line-cap": "round", "line-join": "round" };
-  // Aynı yolu paylaşan iki kayıt üst üste binmesin diye "kay" kadar yana çizilir.
+  // Aynı yolu paylaşan iki kayıt üst üste binmesin diye "kay" kadar yana çizilir. Baştan sona aynı kalır, yoksa çizgi kırık görünür.
   const yanaKaydir = ["interpolate", ["linear"], ["zoom"], 8, ["*", ["get", "kay"], 4], 13, ["*", ["get", "kay"], 7]];
   const gorunurluk = ["case", ["get", "soluk"], 0.18, 1];
   const ust = "sokak-adi"; // yollarımız binaların üstünde, yazıların altında
@@ -137,8 +138,12 @@ const bakisDugmesi = el("button", { type: "button", class: "bakis-dugmesi", oncl
 function bakisiDegistir() {
   if (!harita) return;
   const egilecek = harita.getPitch() < 10;
-  harita.setTerrain(egilecek ? { source: "araziKaynagi", exaggeration: 1.4 } : null);
-  harita.easeTo({ pitch: egilecek ? 58 : 0, bearing: egilecek ? -20 : 0, duration: HAREKET_AZ ? 0 : 1200 });
+  harita.setTerrain(egilecek ? { source: "araziKaynagi", exaggeration: 1 } : null);
+  harita.easeTo({ pitch: egilecek ? 48 : 0, bearing: egilecek ? -20 : 0, duration: HAREKET_AZ ? 0 : 1200 });
+  // 3D'de yol yamaca yapışır ve yandan bakınca ince görünür, o yüzden kalın çizilir.
+  const kalinlik = egilecek ? 1.7 : 1;
+  harita.setPaintProperty("yol-kenari", "line-width", 8 * kalinlik);
+  for (const durum of Object.keys(yolDesenleri)) harita.setPaintProperty(`yol-${durum}`, "line-width", 4.5 * kalinlik);
   bakisDugmesi.textContent = egilecek ? "Düz görünüm" : "3D görünüm";
 }
 
