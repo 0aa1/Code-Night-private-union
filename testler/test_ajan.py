@@ -1,11 +1,13 @@
 """Ajanın HTTP sözleşmesini ağ bağlantısı olmadan denetler."""
 
 import json
+import re
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from ajan import cozumleyici, main as ajan_main
 from ajan.main import app, http_istemcisi
 
 
@@ -30,7 +32,7 @@ def sahte_servis(monkeypatch):
     monkeypatch.setenv("SERVIS_ANAHTARI", "cekirdek-test-anahtari")
     monkeypatch.delenv("YAPAY_ZEKA_ANAHTARI", raising=False)
     monkeypatch.setenv("YAPAY_ZEKA_ADRESI", "http://model.test/v1")
-    monkeypatch.setenv("YAPAY_ZEKA_MODEL", "deneme-modeli")
+    monkeypatch.setenv("YAPAY_ZEKA_MODELI", "deneme-modeli")
     istekler = []
     yanitlar = {
         "/ic/yerlesimler": YERLESIMLER,
@@ -71,7 +73,7 @@ def test_cevap_ve_gerekce_cekirdekten_gelir(sahte_servis, caplog):
     assert cevap.status_code == 200
     veri = cevap.json()
     assert veri["soru"] == SORU
-    assert veri["cevap"] == "Mutki hastanesi, 17 birim maliyetle ulaşılır."
+    assert veri["cevap"] == "Mutki, 17 birim maliyetle ulaşılır."
     assert veri["rota"] == ["Y18", "Y17"]
     assert veri["hava_verisi"] == "güncel"
     assert veri["gerekce"][0] == "Y18 açık (skor 2): yol tipi stabilize (+1), kar 24 cm (+1)."
@@ -195,3 +197,22 @@ def test_model_eksik_bilgiyi_uyduramaz(sahte_servis, monkeypatch):
     assert cevap.status_code == 400
     assert "kaynak köy ve saat" in cevap.json()["hata"]
     assert istekler[-1].url.path == "/v1/chat/completions"
+
+
+@pytest.mark.parametrize("metin, beklenen", [
+    ("gece 11'de", 23), ("gece 3'te", 3), ("gece 12'de", 0), ("gece yarısı", 0), ("akşam 8'de", 20),
+    ("öğlen 2'de", 14), ("öğleden sonra 3'te", 15), ("öğle 12'de", 12), ("saat 03.00'te", 3), ("22:00'de", 22),
+])
+def test_3_2_saat_soyleyisleri(metin, beklenen):
+    assert cozumleyici.saat_adaylari(cozumleyici.sadelestir(metin)) == {beklenen}
+
+
+def test_3_2_tarih_saat_sanilmaz():
+    assert cozumleyici.saat_adaylari("15.01.2027") == set()
+
+
+def test_3_2_gerekcedeki_puanlarin_toplami_skora_esittir():
+    yol = {"id": "Y1", "durum": "kapali", "puan": 5, "en_yuksek_rakim_m": 1900, "tip": "toprak", "hava": {"sicaklik_c": 2},
+           "etkenler": {"yol_tipi": 2, "rakim": 1, "gece": 1, "camur": 1}}
+    metin = ajan_main.yol_gerekcesi(yol)
+    assert sum(int(p) for p in re.findall(r"\+(\d)", metin)) == yol["puan"]

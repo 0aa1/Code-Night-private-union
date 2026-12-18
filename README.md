@@ -27,6 +27,8 @@ Bitlis'te kar ve tipi köy yollarını saatler içinde kapatabiliyor. Kış Kalk
 | Rüzgâr | 40-59 km/s / 60 km/s ve üstü | 1 / 2 |
 | Rakım | en yüksek nokta 1800 m ve üstü | 1 |
 | Buzlanma | −10 °C ve altı | 1 |
+| Gece (Valilik) | 22:00-06:00 arası ve en yüksek nokta 1800 m ve üstü | 1 |
+| Çamur (Valilik) | toprak yol ve 0 °C'nin üstü | 1 |
 
 - **Elle girilen durum:** elle kapatılan yol hep kapalıdır. Elle riskli yapılan yol en az risklidir. Elle "açık" havanın kararını değiştirmez.
 - **Rota:** bir yerleşimden en düşük maliyetli hastaneyi Dijkstra ile bulur. Standart araç sadece açık yoldan, 4x4 açık ve riskli yoldan gider. Riskli yolun uzunluğu 1,5 kat sayılır. Yol yoksa sonuç `ULAŞILAMAZ` olur.
@@ -41,7 +43,7 @@ Docker, bir uygulamayı ve ihtiyaç duyduğu Python paketlerini bir arada çalı
 docker compose up
 ```
 
-`.env` dosyası isteğe bağlıdır. Kod değişikliğinden sonra görüntüyü yeniden hazırlamak için `docker compose up --build` kullan. İki servisin birlikte açılması için çekirdeğin `/health` adresi ve Yaman'ın hazırladığı `ajan/main.py` ile ajanın `/health` adresi aynı sürümde bulunmalıdır.
+`.env` dosyası isteğe bağlıdır. Kod değişikliğinden sonra görüntüyü yeniden hazırlamak için `docker compose up --build` kullan.
 
 ```text
 Tarayıcı → http://localhost:8000 → çekirdek → yol ve hava verisi
@@ -61,13 +63,15 @@ Ortam değişkenleri, program açılırken verilen ayarlardır. Değerleri deği
 | `YAPAY_ZEKA_ADRESI` | Ajan | İsteğe bağlı. Dış yapay zekâ hizmetinin adresi. |
 | `YAPAY_ZEKA_MODELI` | Ajan | İsteğe bağlı. Dış yapay zekâ hizmetinde kullanılacak model. |
 
-Örnek soru “Dereboyu'ndan saat 03.00'te 4×4 ile hangi hastaneye gidebilirim?” Ajan için taslak istek aşağıdadır. Son adresi ve gönderilecek alanı ajan kodu belirler.
+Örnek soru “Dereboyu'ndan saat 03.00'te 4×4 ile hangi hastaneye gidebilirim?” Ajana şöyle sorulur:
 
 ```sh
-curl -X POST http://localhost:8001/sor \
+curl -X POST http://localhost:8001/soru \
   -H 'Content-Type: application/json' \
   -d '{"soru":"Dereboyu’ndan saat 03.00’te 4x4 ile hangi hastaneye gidebilirim?"}'
 ```
+
+Ajan soruyu anlar, sayıları çekirdekten alır, sonra gerekçeyi yazar. Yapay zekâ anahtarı yoksa soruyu yazılı kurallarla çözer. Hava verisi alınamazsa cevapta `hava_verisi` alanı "son bilinen veri" olur ve alındığı saati yazar.
 
 ## Kurulum ve çalıştırma
 

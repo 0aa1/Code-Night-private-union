@@ -21,6 +21,8 @@ ETKENLER = (
     ("ruzgar", "rüzgâr", "ruzgar_kmh", " km/sa"),
     ("rakim", "rakım", "en_yuksek_rakim_m", " m"),
     ("buzlanma", "buzlanma", "sicaklik_c", " °C"),
+    ("gece", "gece ve rakım", "en_yuksek_rakim_m", " m"),
+    ("camur", "çamur", "sicaklik_c", " °C"),
 )
 
 
@@ -53,6 +55,10 @@ def cekirdek_getir(istemci, yol, istek_no, sorgu=None):
     return cevap.json()
 
 
+def sade(deger):
+    return f"{deger:g}" if isinstance(deger, (int, float)) else deger  # 17.0 yerine 17
+
+
 def yol_gerekcesi(yol):
     etkenler = []
     bilgiler = {**yol, **yol.get("hava", {})}
@@ -60,7 +66,7 @@ def yol_gerekcesi(yol):
         puan = yol["etkenler"].get(anahtar)
         if puan:
             deger = bilgiler.get(bilgi)
-            olcum = f" {deger}{birim}" if deger is not None else ""
+            olcum = f" {sade(deger)}{birim}" if deger is not None else ""
             etkenler.append(f"{ad}{olcum} (+{puan})")
     elle = yol.get("elle_girilen_durum")
     if elle in ("riskli", "kapali"):
@@ -74,7 +80,7 @@ def karari_acikla(soru, karar, varsayilan_arac):
     if karar["sonuc"] == "ULAŞILAMAZ":
         cevap = "Bu araçla seçilen saatte hiçbir hastaneye ulaşılamaz."
     elif karar["sonuc"] == "ULAŞILDI" and karar["hastane_ad"] is not None and karar["maliyet"] is not None:
-        cevap = f'{karar["hastane_ad"]} hastanesi, {karar["maliyet"]} birim maliyetle ulaşılır.'
+        cevap = f'{karar["hastane_ad"]}, {sade(karar["maliyet"])} birim maliyetle ulaşılır.'
     else:
         raise ValueError("Çekirdek bilinmeyen rota sonucu döndürdü")
     gerekce = ["Araç belirtilmediği için ambulans (4x4) seçildi."] if varsayilan_arac else []
@@ -91,7 +97,7 @@ def karari_acikla(soru, karar, varsayilan_arac):
 
 @app.get("/health")
 def saglik():
-    return {"durum": "ok"}
+    return {"durum": "calisiyor", "servis": "ajan"}
 
 
 @app.post("/soru")

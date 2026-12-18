@@ -9,8 +9,8 @@ import httpx
 
 
 SAAT_DESENI = re.compile(
-    r"(?<![\w:])(?:(?P<donem>sabah|gece|aksam|ogle)(?:\s+saat)?\s+|(?P<etiket>saat)\s+)?"
-    r"(?P<saat>[0-9]{1,2})(?::(?P<dakika>[0-9]{2}))?(?P<ek>'?(?:da|de|ta|te))?(?![\w:])"
+    r"(?<![\w:.])(?:(?P<donem>sabah|gece|aksam|ogleden sonra|oglen|ogle)(?:\s+saat)?\s+|(?P<etiket>saat)\s+)?"
+    r"(?P<saat>[0-9]{1,2})(?:[:.](?P<dakika>[0-9]{2}))?(?P<ek>'?(?:da|de|ta|te))?(?![\w:]|\.[0-9])"
 )
 ARACLAR = {"ambulans": "4x4", "4x4": "4x4", "araba": "standart", "otomobil": "standart", "standart": "standart"}
 ARAC_DESENI = re.compile(r"\b(" + "|".join(ARACLAR) + r")(?:'?(?:yla|yle|la|le))?\b")
@@ -32,18 +32,25 @@ def yer_eslesmeleri(metin, yerlesimler):
     return bulunanlar
 
 
+def yirmi_dort_saate_cevir(donem, saat):
+    """"gece 11" 23'tür, "gece 3" 3'tür. "öğleden sonra 2" 14'tür."""
+    if donem == "gece":
+        return saat + 12 if 8 <= saat <= 11 else 0 if saat == 12 else saat
+    if donem == "aksam":
+        return saat + 12 if 1 <= saat <= 11 else saat
+    if donem in ("ogle", "oglen", "ogleden sonra"):
+        return saat + 12 if 1 <= saat <= 6 else saat
+    return saat
+
+
 def saat_adaylari(metin):
-    saatler = set()
+    saatler = {0} if "gece yarisi" in metin else set()
     for eslesme in SAAT_DESENI.finditer(metin):
         donem, etiket, saat, dakika, ek = eslesme.groups()
         saat = int(saat)
         if not (donem or etiket or dakika or ek) or saat > 23 or (dakika and int(dakika) > 59):
             continue
-        if donem == "aksam" and 1 <= saat <= 11:
-            saat += 12
-        elif donem == "gece" and saat == 12:
-            saat = 0
-        saatler.add(saat)
+        saatler.add(yirmi_dort_saate_cevir(donem, saat))
     return saatler
 
 
@@ -67,8 +74,8 @@ def kuralli_cozumle(soru, yerlesimler, oneriler=(None, None, None)):
 
 
 def modelle_cozumle(istemci, soru, yerlesimler, anahtar):
-    adres = os.getenv("YAPAY_ZEKA_ADRESI", "https://api.openai.com/v1").rstrip("/")
-    model = os.getenv("YAPAY_ZEKA_MODEL", "gpt-4o-mini")
+    adres = (os.getenv("YAPAY_ZEKA_ADRESI") or "https://api.openai.com/v1").rstrip("/")
+    model = os.getenv("YAPAY_ZEKA_MODELI") or "gpt-4o-mini"
     komut = (
         "Yalnızca kaynak, saat ve arac alanları olan bir JSON nesnesi döndür. "
         "Kaynak, soruda çıkış noktası olarak anılan yerleşimin listedeki kimliği olmalı. "
