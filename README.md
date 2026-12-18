@@ -139,3 +139,37 @@ Veride sadece yolların iki ucu var. Çizgiler `web/yol-cizimleri.json` dosyası
 - **Y11 (Hizan - Yaylakonak) çelişkili:** en yüksek noktası 1950 m yazıyor, ama bağladığı Yaylakonak 2050 m'de. Veriyi değiştirmedik, aktarırken uyarı veriyoruz.
 - **Y14 (Karapınar - Kuşkonağı) çelişkili:** uzunluğu 12 km yazıyor, ama verilen konumlar arası kuş uçuşu 17,2 km. Değiştirmedik, hesaplarda 12 km kullanılır.
 - İlçe merkezlerinin nüfusu veride yok. Sıfır saymıyoruz, "bilinmiyor" diye gösterip sıralamada sona koyuyoruz.
+
+## Hangi ister nerede
+
+Çekirdek servis `uygulama/`, ajan servisi `ajan/` klasöründedir. Ekran dosyaları `web/` içindedir.
+
+| İster | Ne | Dosya | Uç nokta veya komut |
+|---|---|---|---|
+| 1.1 | Veriyi içe aktarma ve veritabanı | `uygulama/ice_aktar.py`, `uygulama/veritabani.py` | `python -m uygulama.ice_aktar` |
+| 1.2 | Yerleşim listesi, filtre ve sıralama | `uygulama/sorgular.py`, `web/listeler.js` | `GET /api/yerlesimler` |
+| 1.3 | Yol listesi ve filtreler | `uygulama/sorgular.py`, `web/listeler.js` | `GET /api/yollar` |
+| 1.4 | Renkli harita | `web/harita.js` | `GET /` |
+| 1.5 | Durum değiştirme ve geçmiş | `uygulama/sorgular.py`, `web/harita.js` | `PATCH /api/yollar/{id}/durum`, `GET /api/yollar/{id}/gecmis` |
+| 1.6 | Yerleşim detayı, komşular | `uygulama/sorgular.py`, `web/listeler.js` | `GET /api/yerlesimler/{id}` |
+| 1.7 | API ve hata kodları (404, 400) | `uygulama/main.py` | `GET /docs` |
+| 1.8 | README | `README.md` | |
+| 2.1 | Hava verisi | `uygulama/main.py`, `uygulama/sorgular.py` | `GET /hava?ilce=Hizan&saat=05` |
+| 2.2 | Risk motoru | `uygulama/risk.py` | `GET /api/yollar?saat=03` |
+| 2.3 | En yakın hastane rotası | `uygulama/rota.py`, `web/rota.js` | `GET /api/rota?kaynak=K06&arac=4x4&saat=07` |
+| 2.4 | Haritada saat seçici | `web/saat.js` | `GET /` |
+| 2.5 | Risk ve rota testleri | `testler/test_modul2.py` | `python -m pytest` |
+| 2.6 | Git dalları ve Pull Request | GitHub: `main`, `dev`, `feature/*` | |
+| 2.7 | Her push'ta otomatik test | `.github/workflows/testler.yml` | |
+| 3.1 | İki servis ve ortak anahtar | `uygulama/ic_servis.py`, `ajan/main.py` | `GET /ic/karar` (`X-Servis-Anahtari` başlığı ister) |
+| 3.2 | Soruyu çözüp gerekçeli cevap verme | `ajan/cozumleyici.py`, `ajan/main.py` | `POST :8001/soru` |
+| 3.3 | Sayılar sadece motordan | `uygulama/sorgular.py` (`karar_bilgisi`), `ajan/main.py` | `GET /ic/karar` |
+| 3.4 | Tek komut, sağlık ve adım kaydı | `docker-compose.yml`, `Dockerfile`, `ajan/main.py` | `docker compose up`, `GET :8000/health`, `GET :8001/health` |
+| 3.5 | Hava alınamazsa son bilinen veri | `uygulama/hava_kaynagi.py` | `POST :8001/soru` cevabındaki `hava_verisi` |
+| S1 | Fırtına kapatma listesi | `uygulama/kapatma_aktar.py` | `GET /api/ulasim/kesilen-koyler` |
+| S4 | Valiliğin gece ve çamur kuralları | `uygulama/risk.py`, `testler/test_s4_valilik.py` | `GET /api/yollar?saat=12` |
+
+Yapılmayan ister yok. Bilinmesi gerekenler:
+
+- **2.2 ve S4:** Valilik kuralları gece puanlarını artırdı. Bu yüzden `ornek_testler.json` içindeki iki gece örneği artık bir puan fazla çıkar: Y26 01:00'de 4 yerine 5 (kapalı), Y29 03:00'te 6 yerine 7. Testler bu iki ek puanı çıkarıp 5 örneğin de tuttuğunu denetler.
+- **3.2:** Yapay zekâ anahtarı girilmemişse ajan soruyu yazılı kurallarla çözer. Yapay zekâ bağlantısı kodda var, gerçek bir anahtarla denenmedi.
