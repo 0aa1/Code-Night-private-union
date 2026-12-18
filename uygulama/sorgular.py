@@ -1,7 +1,7 @@
 """İş kuralları. Veritabanını sadece bu dosya sorgular, API ve sonraki modüller bunu çağırır."""
 from datetime import datetime, timezone
 
-from . import risk, rota
+from . import hesap, risk, rota
 from .veritabani import DURUMLAR, TIPLER, baglan
 
 SIRALAMALAR = ("ad", "rakim", "nufus")
@@ -217,3 +217,21 @@ def _ulasilamayanlar(yerlesimler, yollar):
                 gidilecek.append(komsu)
     koyler = [y for y in yerlesimler if y["id"] not in ulasilan]
     return {"koyler": sorted(koyler, key=lambda k: k["id"]), "toplam_nufus": sum(k["nufus"] for k in koyler)}
+
+
+def kureme_onceligi(saat):
+    """O saatte hastaneye gidemeyen köyler, önce açılacak yollar ve açık tutulması gereken yollar. 4x4 için hesaplanır."""
+    yerler = {yer["id"]: yer for yer in yerlesimleri_listele()}
+    yollar = {yol["id"]: yol for yol in yollari_listele(saat=saat)}
+
+    def adlandir(etki):
+        yol = yollar[etki["yol"]]
+        return {"yol": yol["id"], "baslangic_ad": yol["baslangic_ad"], "bitis_ad": yol["bitis_ad"], "durum": yol["durum"],
+                "nufus": etki["nufus"], "koyler": [yerler[k]["ad"] for k in etki["koyler"]]}
+
+    kesilen = hesap.kesilen_koyler(yerler, hesap.ag_kur(yerler, yollar.values()))
+    return {
+        "saat": saat_oku(saat), "kesilen_koyler": [yerler[k]["ad"] for k in kesilen], "kesilen_nufus": hesap.nufus(yerler, kesilen),
+        "once_acilacak": [adlandir(e) for e in hesap.acilacak_yollar(yerler, list(yollar.values()))],
+        "acik_tutulacak": [adlandir(e) for e in hesap.kritik_yollar(yerler, list(yollar.values()))],
+    }

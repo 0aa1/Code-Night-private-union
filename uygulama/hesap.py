@@ -122,6 +122,18 @@ def kritik_yollar(yerler, yollar, riskli_gecilir=True):
     return sorted(etkiler, key=lambda e: (-e["nufus"], e["yol"]))
 
 
+def acilacak_yollar(yerler, yollar):
+    """Kapalı yolları tek tek açıp hangi köylerin hastaneye kavuştuğuna bakar. En çok kişiye yarayan başta."""
+    simdiki = set(kesilen_koyler(yerler, ag_kur(yerler, yollar)))
+    etkiler = []
+    for kapali in (yol for yol in yollar if yol["durum"] == "kapali"):
+        acilmis = [{**yol, "durum": "acik"} if yol["id"] == kapali["id"] else yol for yol in yollar]
+        kavusan = sorted(simdiki - set(kesilen_koyler(yerler, ag_kur(yerler, acilmis))))
+        if kavusan:
+            etkiler.append({"yol": kapali["id"], "koyler": kavusan, "nufus": nufus(yerler, kavusan)})
+    return sorted(etkiler, key=lambda e: (-e["nufus"], e["yol"]))
+
+
 # ---------- Komut satırı ----------
 def main(argumanlar=None):
     okuyucu = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
