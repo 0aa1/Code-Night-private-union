@@ -56,3 +56,15 @@ def test_olmayan_yol_ve_yer_sessizce_gecilmez():
     yerler, yollar = hesap.temiz_veri()
     with pytest.raises(ValueError):
         hesap.rota(hesap.ag_kur(yerler, yollar), "K99", "M")
+
+
+@pytest.mark.parametrize("komut, beklenen", [
+    (["hastane", "K15", "--saat", "5"], "ULAŞIM YOK"),
+    (["hastane", "K15", "--saat", "6"], "19.5 maliyet"),
+    (["hastane", "K10", "--saat", "1"], "30 maliyet"),
+    (["hastane", "K05", "--saat", "3", "--risklisiz"], "ULAŞIM YOK"),
+    (["yol", "Y22", "--saat", "12"], "5 puan, kapali"),
+])
+def test_komut_satiri_saate_gore_hesaplar(capsys, komut, beklenen):
+    hesap.main(komut)
+    assert beklenen in capsys.readouterr().out

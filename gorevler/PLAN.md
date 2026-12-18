@@ -23,11 +23,13 @@ Herkes elindekini bırakır. Biri kodu yazar, biri örnek veriyle elle hesaplay�
 
 ## Git
 
-Dosyalar ayrı olduğu için hepimiz `main` üzerinde çalışıyoruz. Küçük ve sık gönder:
+Modül 1'de `main` üzerinde çalıştık. Modül 2'den beri herkes kendi dalında çalışır, Pull Request ile birleştirir:
 
 ```
-git pull --rebase
+git checkout main
+git pull
+git checkout -b feature/isin-adi
 git add .
 git commit -m "Harita: yolları duruma göre renklendir"
-git push
+git push -u origin feature/isin-adi
 ```

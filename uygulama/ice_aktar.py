@@ -1,17 +1,21 @@
 """JSON dosyalarını kontrol eder ve veritabanına yazar.
 
 Elle çalıştırmak için: python -m uygulama.ice_aktar
+Yeni gelen dosyayı önce denetlemek için: python -m uygulama.ice_aktar yerlesimler.json yollar.json
 Tekrar çalıştırmak güvenlidir: yetkilinin değiştirdiği yol durumları ve geçmiş korunur.
 """
 import json
+import sys
 from datetime import datetime, timezone
+from pathlib import Path
 
-from .veritabani import DURUMLAR, KOK, TIPLER, baglan, tablolari_kur
+from .veri_denetle import veriyi_denetle
+from .veritabani import KOK, baglan, tablolari_kur
 
 
-def dosyalari_oku():
-    veri = json.loads((KOK / "veri" / "yerlesimler.json").read_text(encoding="utf-8"))
-    yollar = json.loads((KOK / "veri" / "yollar.json").read_text(encoding="utf-8"))
+def dosyalari_oku(yerlesim_dosyasi=KOK / "veri" / "yerlesimler.json", yol_dosyasi=KOK / "veri" / "yollar.json"):
+    veri = json.loads(Path(yerlesim_dosyasi).read_text(encoding="utf-8"))
+    yollar = json.loads(Path(yol_dosyasi).read_text(encoding="utf-8"))
     merkezler = [{**m, "tur": "merkez"} for m in veri["merkezler"]]
     koyler = [{**k, "tur": "koy"} for k in veri["koyler"]]
     return merkezler + koyler, yollar
@@ -31,32 +35,6 @@ def havayi_denetle(hava, yollar):
             for ilce, saat in gereken if var_olan.count((ilce, saat)) != 1]
 
 
-def veriyi_denetle(yerlesimler, yollar):
-    """İki liste döndürür: aktarmayı durduran sorunlar ve sadece bildirilen uyarılar."""
-    sorunlar, uyarilar = [], []
-    for ad, kayitlar in (("yerleşim", yerlesimler), ("yol", yollar)):
-        idler = [k["id"] for k in kayitlar]
-        for tekrar in {i for i in idler if idler.count(i) > 1}:
-            sorunlar.append(f"{tekrar}: aynı numaralı birden fazla {ad} var")
-    rakim = {y["id"]: y["rakim_m"] for y in yerlesimler}
-    ilceler = {y["ilce"] for y in yerlesimler}
-    for yol in yollar:
-        uclar = (yol["baslangic"], yol["bitis"])
-        if any(u not in rakim for u in uclar):
-            sorunlar.append(f"{yol['id']}: olmayan bir yerleşime bağlı")
-            continue
-        if yol["uzunluk_km"] <= 0:
-            sorunlar.append(f"{yol['id']}: uzunluk sıfır veya eksi")
-        if yol["tip"] not in TIPLER or yol["durum"] not in DURUMLAR:
-            sorunlar.append(f"{yol['id']}: tip veya durum geçersiz")
-        if yol["hava_bolgesi"] not in ilceler:
-            sorunlar.append(f"{yol['id']}: hava bölgesi bir ilçe değil")
-        if yol["en_yuksek_rakim_m"] < max(rakim[u] for u in uclar):
-            uyarilar.append(f"{yol['id']}: en yüksek noktası {yol['en_yuksek_rakim_m']} m yazıyor, "
-                            f"ama bağladığı yerleşim {max(rakim[u] for u in uclar)} m'de")
-    return sorunlar, uyarilar
-
-
 def havayi_yaz(vt, hava):
     for h in hava:
         vt.execute(
@@ -67,11 +45,18 @@ def havayi_yaz(vt, hava):
     vt.execute("INSERT OR REPLACE INTO hava_alimi (id, zaman) VALUES (1, ?)", (simdi,))
 
 
-def aktar():
-    yerlesimler, yollar = dosyalari_oku()
+def yazi(bulgular):
+    return [f"{kayit_id}: {aciklama}" for kayit_id, aciklama in bulgular]
+
+
+def aktar(*dosyalar):
+    """Sorun varsa hiçbir şey yazmaz, sorunların hepsini bildirir. Eldeki veri bozulmaz."""
+    yerlesimler, yollar = dosyalari_oku(*dosyalar)
+    sorunlar, uyarilar = map(yazi, veriyi_denetle(yerlesimler, yollar))
+    if sorunlar:
+        raise ValueError("Veri aktarılmadı:\n- " + "\n- ".join(sorunlar + uyarilar))
     hava = havayi_oku()
-    sorunlar, uyarilar = veriyi_denetle(yerlesimler, yollar)
-    sorunlar += havayi_denetle(hava, yollar)
+    sorunlar = havayi_denetle(hava, yollar)
     if sorunlar:
         raise ValueError("Veri aktarılmadı:\n- " + "\n- ".join(sorunlar))
     tablolari_kur()
@@ -112,7 +97,10 @@ def bossa_aktar():
 
 
 if __name__ == "__main__":
-    yerlesim_sayisi, yol_sayisi, uyarilar = aktar()
+    try:
+        yerlesim_sayisi, yol_sayisi, uyarilar = aktar(*sys.argv[1:])
+    except ValueError as hata:
+        sys.exit(str(hata))
     print(f"{yerlesim_sayisi} yerleşim ve {yol_sayisi} yol aktarıldı.")
     for uyari in uyarilar:  # veriyi sessizce düzeltmiyoruz, sadece haber veriyoruz
         print("UYARI", uyari)

@@ -12,6 +12,8 @@ SAAT_DESENI = re.compile(
     r"(?<![\w:.])(?:(?P<donem>sabah|gece|aksam|ogleden sonra|oglen|ogle)(?:\s+saat)?\s+|(?P<etiket>saat)\s+)?"
     r"(?P<saat>[0-9]{1,2})(?:[:.](?P<dakika>[0-9]{2}))?(?P<ek>'?(?:da|de|ta|te))?(?![\w:]|\.[0-9])"
 )
+BIRLER = ["sifir", "bir", "iki", "uc", "dort", "bes", "alti", "yedi", "sekiz", "dokuz"]
+SAYI_ADLARI = BIRLER + ["on"] + [f"on {b}" for b in BIRLER[1:]] + ["yirmi"] + [f"yirmi {b}" for b in BIRLER[1:4]]
 ARACLAR = {"ambulans": "4x4", "4x4": "4x4", "araba": "standart", "otomobil": "standart", "standart": "standart"}
 ARAC_DESENI = re.compile(r"\b(" + "|".join(ARACLAR) + r")(?:'?(?:yla|yle|la|le))?\b")
 
@@ -32,6 +34,16 @@ def yer_eslesmeleri(metin, yerlesimler):
     return bulunanlar
 
 
+def yaziyla_saati_rakama_cevir(metin):
+    """"saat üçte" yerine "saat 3te" yazar. "gece iki ambulans" saat sanılmasın diye "-de/-da" eki veya "saat" sözü aranır."""
+    for sayi in range(23, -1, -1):  # büyükten küçüğe: "on bir", "on"dan önce denenmeli
+        ad = SAYI_ADLARI[sayi]
+        metin = re.sub(rf"\b(saat|sabah|gece|aksam|ogle|oglen|sonra) {ad}(?: bucuk)?('?(?:da|de|ta|te))\b", rf"\g<1> {sayi}\2", metin)
+        if sayi != 1:  # "saat bir" belirsiz: "bir ambulans" olabilir
+            metin = re.sub(rf"\bsaat {ad}\b", f"saat {sayi}", metin)
+    return metin
+
+
 def yirmi_dort_saate_cevir(donem, saat):
     """"gece 11" 23'tür, "gece 3" 3'tür. "öğleden sonra 2" 14'tür."""
     if donem == "gece":
@@ -44,6 +56,7 @@ def yirmi_dort_saate_cevir(donem, saat):
 
 
 def saat_adaylari(metin):
+    metin = yaziyla_saati_rakama_cevir(metin)
     saatler = {0} if "gece yarisi" in metin else set()
     for eslesme in SAAT_DESENI.finditer(metin):
         donem, etiket, saat, dakika, ek = eslesme.groups()
