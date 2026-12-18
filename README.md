@@ -171,6 +171,7 @@ Veride sadece yolların iki ucu var. Çizgiler `web/yol-cizimleri.json` dosyası
 | 3.4 | Tek komut, sağlık ve adım kaydı | `docker-compose.yml`, `Dockerfile`, `ajan/main.py` | `docker compose up`, `GET :8000/health`, `GET :8001/health` |
 | 3.5 | Hava alınamazsa son bilinen veri | `uygulama/hava_kaynagi.py` | `POST :8001/soru` cevabındaki `hava_verisi` |
 | S1 | Fırtına kapatma listesi | `uygulama/kapatma_aktar.py` | `GET /api/ulasim/kesilen-koyler` |
+| S5 | Kirli veriyi yakalayıp raporlama | `uygulama/veri_denetle.py`, `testler/test_s5_kirli_veri.py` | `python -m uygulama.ice_aktar veri/S5_yerlesimler_v2.json veri/S5_yollar_v2.json` |
 | S4 | Valiliğin gece ve çamur kuralları | `uygulama/risk.py`, `testler/test_s4_valilik.py` | `GET /api/yollar?saat=12` |
 
 Yapılmayan ister yok. Bilinmesi gerekenler:

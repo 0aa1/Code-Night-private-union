@@ -31,7 +31,7 @@ def test_1_1_tekrar_aktarma_durumu_ve_gecmisi_korur(istemci):
 
 def test_1_1_celiskili_rakim_bildirilir():
     sorunlar, uyarilar = ice_aktar.veriyi_denetle(*ice_aktar.dosyalari_oku())
-    assert sorunlar == [] and len(uyarilar) == 1 and uyarilar[0].startswith("Y11")
+    assert sorunlar == [] and len(uyarilar) == 1 and uyarilar[0][0] == "Y11"
 
 
 def test_1_2_filtre_ve_siralama(istemci):
