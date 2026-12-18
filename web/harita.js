@@ -34,8 +34,9 @@ function haritaStili() {
       osm: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
       golgeKaynagi: yukseklikKaynagi(), // harita motoru gölge ve 3D arazi için ayrı kaynak istiyor
       araziKaynagi: yukseklikKaynagi(),
-      uydu: { type: "raster", tileSize: 256, maxzoom: 14, tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg"],
-        attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2020)' },
+      // 2024 fotoğrafı eski yıllardan daha keskin. tileSize 128: ekrana iki kat sık nokta gelir, görüntü netleşir.
+      uydu: { type: "raster", tileSize: 128, maxzoom: 14, tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg"],
+        attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024)' },
     },
     layers: [ // alttan üste doğru çizilir
       { id: "arazi", type: "background", paint: { "background-color": "#1a2a27" } },
