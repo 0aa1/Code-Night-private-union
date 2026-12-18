@@ -30,6 +30,7 @@ async function sor() {
 
 function ajanCevabiniGoster(veri) {
   ajanCevabi.replaceChildren(
+    el("p", {}, `Anlaşılan: ${veri.anlasilan}`),
     el("p", { class: "ajan-cevabi" }, veri.cevap),
     veri.rota.length ? el("p", {}, `Rota: ${veri.rota.join(" → ")}`) : "",
     el("p", {}, `Hava verisi: ${veri.hava_verisi}`),
@@ -40,5 +41,5 @@ function ajanCevabiniGoster(veri) {
 // Gerekçede yol adı geçiyorsa satıra tıklanınca o yolun detayı açılır.
 function gerekceSatiri(metin) {
   const yolId = metin.match(/Y\d+/)?.[0];
-  return yolId ? satir("yol-sec", yolId, el("span", {}, metin)) : el("li", {}, metin);
+  return yolId && !metin.startsWith("Yede") ? satir("yol-sec", yolId, el("span", {}, metin)) : el("li", {}, metin);
 }

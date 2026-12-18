@@ -230,3 +230,44 @@ def test_haritadaki_sor_sekmesi_ajana_sorabilir():
     with TestClient(app) as istemci:
         assert istemci.options("/soru", headers={**izin, "Origin": "http://localhost:8000"}).status_code == 200
         assert istemci.options("/soru", headers={**izin, "Origin": "http://baska-site.com"}).status_code == 400
+
+
+def test_model_kanitli_onerisi_kurallarin_cozemedigini_tamamlar(sahte_servis, monkeypatch):
+    istemci, istekler, yanitlar = sahte_servis
+    monkeypatch.setenv("YAPAY_ZEKA_ANAHTARI", "model-test-anahtari")
+    yanitlar["/v1/chat/completions"] = model_yaniti('{"kaynak":"K06","saat":12,"arac":null,"kanit":{"saat":"gün ortasında"}}')
+    cevap = istemci.post("/soru", json={"soru": "Taşlıyamaç'tan gün ortasında hasta var"})
+    assert cevap.status_code == 200
+    assert dict(istekler[-1].url.params) == {"kaynak": "K06", "arac": "4x4", "saat": "12"}
+    assert cevap.json()["anlasilan"] == "Taşlıyamaç, saat 12:00, 4x4"
+
+
+def test_model_soruda_gecmeyen_kanit_gosterirse_kabul_edilmez(sahte_servis, monkeypatch):
+    istemci, istekler, yanitlar = sahte_servis
+    monkeypatch.setenv("YAPAY_ZEKA_ANAHTARI", "model-test-anahtari")
+    yanitlar["/v1/chat/completions"] = model_yaniti('{"kaynak":"K06","saat":12,"arac":null,"kanit":{"saat":"öğle vakti"}}')
+    assert istemci.post("/soru", json={"soru": "Taşlıyamaç'tan hasta var"}).status_code == 400
+
+
+def test_yedek_rotalar_cevapta_gorunur(sahte_servis):
+    istemci, _, yanitlar = sahte_servis
+    yedek = {"hastane_ad": "Tatvan", "maliyet": 25.5, "yollar": ["Y19", "Y20"]}
+    yanitlar["/ic/karar"] = {**yanitlar["/ic/karar"], "yedekler": [yedek], "yedeksiz_yollar": ["Y17"]}
+    veri = istemci.post("/soru", json={"soru": SORU}).json()
+    assert veri["yedek_rotalar"] == [yedek]
+    assert "Yedek rota: Tatvan, maliyet 25.5, yollar Y19, Y20." in veri["gerekce"]
+    assert "Yedeği olmayan yol: Y17. Kapanırsa hastaneye ulaşım kesilir." in veri["gerekce"]
+
+
+@pytest.mark.parametrize("soru, beklenen", [
+    ("Taşlıymaçtan saat 10", {"K06"}), ("Kuşkonagndan saat 10", {"K16"}), ("Ankara'dan saat 10", set()),
+    ("hastaneye ambulansla saat onda nereden gidilir", set()),
+])
+def test_yazim_hatasi_kabul_edilir_baska_yer_uydurulmaz(soru, beklenen):
+    assert set(cozumleyici.yer_eslesmeleri(cozumleyici.sadelestir(soru), YERLESIMLER)) == beklenen
+
+
+def test_hastanesi_olan_yerde_gerekce_bos_kalmaz(sahte_servis):
+    istemci, _, yanitlar = sahte_servis
+    yanitlar["/ic/karar"] = {**yanitlar["/ic/karar"], "maliyet": 0, "yollar": [], "rota_yollari": []}
+    assert "Başlangıç yerinde hastane var" in istemci.post("/soru", json={"soru": SORU}).json()["gerekce"][0]

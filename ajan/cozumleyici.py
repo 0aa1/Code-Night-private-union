@@ -4,6 +4,7 @@ import json
 import os
 import re
 import unicodedata
+from difflib import get_close_matches
 
 import httpx
 
@@ -31,7 +32,18 @@ def yer_eslesmeleri(metin, yerlesimler):
             for eslesme in re.finditer(desen, metin):
                 yer_id = yer["id"]
                 bulunanlar[yer_id] = bulunanlar.get(yer_id, False) or bool(eslesme["cikis"])
-    return bulunanlar
+    return bulunanlar or yakin_yazilan_yer(metin, yerlesimler)
+
+
+def yakin_yazilan_yer(metin, yerlesimler):
+    """Ad birebir geçmiyorsa küçük yazım hatasını kabul eder: "derebyundan" Dereboyu'dur. Tek başına "Bitlis" merkezdir."""
+    adlar = {sadelestir(yer["ad"]): yer["id"] for yer in yerlesimler}
+    adlar.update({"bitlis": yer["id"] for yer in yerlesimler if sadelestir(yer["ad"]) == "bitlis merkez"})
+    for kelime in re.findall(r"[a-z]{5,}", metin):
+        yakin = get_close_matches(re.sub(r"n?(?:dan|den|tan|ten)$", "", kelime), adlar, n=1, cutoff=0.8)
+        if yakin:
+            return {adlar[yakin[0]]: True}
+    return {}
 
 
 def yaziyla_saati_rakama_cevir(metin):
@@ -67,22 +79,26 @@ def saat_adaylari(metin):
     return saatler
 
 
-def tek_aday(adaylar, oneri):
+def tek_aday(adaylar, oneri, kanitli):
+    """Kurallar tek aday bulduysa o geçerlidir. Birden çok bulduysa yapay zekâ aralarından seçer.
+
+    Hiç bulamadıysa öneri ancak kanıtlıysa kabul edilir: yapay zekâ, öneriyi sorudaki hangi sözden çıkardığını göstermiş olmalı.
+    """
     if len(adaylar) == 1:
         return next(iter(adaylar))
-    return oneri if oneri in adaylar else None
+    return oneri if oneri in adaylar or (not adaylar and kanitli) else None
 
 
-def kuralli_cozumle(soru, yerlesimler, oneriler=(None, None, None)):
+def kuralli_cozumle(soru, yerlesimler, oneriler=(None, None, None), kanitli=(False, False, False)):
     metin = sadelestir(soru)
     yerler = yer_eslesmeleri(metin, yerlesimler)
     kaynaklar = [yer for yer, cikis in yerler.items() if cikis] or list(yerler)
     araclar = {ARACLAR[arac] for arac in ARAC_DESENI.findall(metin)}
-    # Model yalnızca soruda karşılığı olan adaylardan seçim yapabilir.
+    # Öneriler modelle_cozumle içinde denetlendi: köy listede var, saat 0-23, araç iki seçenekten biri.
     return (
-        tek_aday(kaynaklar, oneriler[0]),
-        tek_aday(saat_adaylari(metin), oneriler[1]),
-        tek_aday(araclar, oneriler[2]),
+        tek_aday(kaynaklar, oneriler[0], kanitli[0]),
+        tek_aday(saat_adaylari(metin), oneriler[1], kanitli[1]),
+        tek_aday(araclar, oneriler[2], kanitli[2]),
     )
 
 
@@ -90,7 +106,8 @@ def modelle_cozumle(istemci, soru, yerlesimler, anahtar):
     adres = (os.getenv("YAPAY_ZEKA_ADRESI") or "https://api.openai.com/v1").rstrip("/")
     model = os.getenv("YAPAY_ZEKA_MODELI") or "gpt-4o-mini"
     komut = (
-        "Yalnızca kaynak, saat ve arac alanları olan bir JSON nesnesi döndür. "
+        "Yalnızca kaynak, saat, arac ve kanit alanları olan bir JSON nesnesi döndür. "
+        "kanit, yine kaynak, saat ve arac alanları olan bir nesnedir: her bilgiyi sorudaki hangi sözden çıkardıysan o sözü aynen yaz. "
         "Kaynak, soruda çıkış noktası olarak anılan yerleşimin listedeki kimliği olmalı. "
         "İki yer adı varsa -dan/-den/-tan/-ten ile belirtileni kaynak al. "
         "Saat 0-23 arası tamsayı olmalı; akşam saatini 24 saat biçimine çevir. "
@@ -100,6 +117,7 @@ def modelle_cozumle(istemci, soru, yerlesimler, anahtar):
     cevap = istemci.post(
         f"{adres}/chat/completions",
         headers={"Authorization": f"Bearer {anahtar}"},
+        timeout=15,  # yapay zekâ çekirdekten yavaştır. Süre dolarsa yazılı kurallara dönülür
         json={
             "model": model,
             "messages": [
@@ -118,7 +136,14 @@ def modelle_cozumle(istemci, soru, yerlesimler, anahtar):
         raise ValueError("Geçersiz saat")
     if arac not in (None, "4x4", "standart"):
         raise ValueError("Geçersiz araç")
-    return kaynak, saat, arac
+    return (kaynak, saat, arac), kanitlari_denetle(soru, veri.get("kanit"))
+
+
+def kanitlari_denetle(soru, kanit):
+    """Yapay zekânın gösterdiği söz gerçekten soruda geçiyor mu? Geçmiyorsa öneri uydurma sayılır."""
+    metin, kanit = sadelestir(soru), kanit if isinstance(kanit, dict) else {}
+    sozler = [sadelestir(str(kanit.get(alan) or "")).strip() for alan in ("kaynak", "saat", "arac")]
+    return tuple(len(soz) >= 3 and soz in metin for soz in sozler)
 
 
 def cozumle(istemci, soru, yerlesimler):
@@ -126,7 +151,7 @@ def cozumle(istemci, soru, yerlesimler):
     if not anahtar:
         return kuralli_cozumle(soru, yerlesimler), "kurallı"
     try:
-        oneriler = modelle_cozumle(istemci, soru, yerlesimler, anahtar)
+        oneriler, kanitli = modelle_cozumle(istemci, soru, yerlesimler, anahtar)
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
         return kuralli_cozumle(soru, yerlesimler), "model hatası, kurallı"
-    return kuralli_cozumle(soru, yerlesimler, oneriler), "model ve kurallı doğrulama"
+    return kuralli_cozumle(soru, yerlesimler, oneriler, kanitli), "model ve kurallı doğrulama"
