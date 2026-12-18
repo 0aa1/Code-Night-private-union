@@ -260,7 +260,7 @@ function bilgiSatirlari(yol, durumYeri) {
 }
 
 // Saat seçiliyse puanın nereden geldiğini yazar. Form silinmesin diye sadece bu bölüm yenilenir.
-const ETKEN_ADI = { yol_tipi: "Yol tipi", kar: "Kar", ruzgar: "Rüzgâr", rakim: "Rakım", buzlanma: "Buzlanma" };
+const ETKEN_ADI = { yol_tipi: "Yol tipi", kar: "Kar", ruzgar: "Rüzgâr", rakim: "Rakım", buzlanma: "Buzlanma", gece: "Gece", camur: "Çamur" };
 let acikYolRiski = null;
 async function riskiYaz() {
   if (!acikYolRiski) return;

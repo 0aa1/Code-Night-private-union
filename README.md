@@ -27,11 +27,51 @@ Bitlis'te kar ve tipi köy yollarını saatler içinde kapatabiliyor. Kış Kalk
 | Rüzgâr | 40-59 km/s / 60 km/s ve üstü | 1 / 2 |
 | Rakım | en yüksek nokta 1800 m ve üstü | 1 |
 | Buzlanma | −10 °C ve altı | 1 |
+| Gece (Valilik) | 22:00-06:00 arası ve en yüksek nokta 1800 m ve üstü | 1 |
+| Çamur (Valilik) | toprak yol ve 0 °C'nin üstü | 1 |
 
 - **Elle girilen durum:** elle kapatılan yol hep kapalıdır. Elle riskli yapılan yol en az risklidir. Elle "açık" havanın kararını değiştirmez.
 - **Rota:** bir yerleşimden en düşük maliyetli hastaneyi Dijkstra ile bulur. Standart araç sadece açık yoldan, 4x4 açık ve riskli yoldan gider. Riskli yolun uzunluğu 1,5 kat sayılır. Yol yoksa sonuç `ULAŞILAMAZ` olur.
 - **Yedek rotalar:** bulunan rotalardan birer yol kapatılıp yeniden aranır, en iyiden sonraki en ucuz iki rota gösterilir. Yedeği olmayan yol varsa ekranda uyarı çıkar.
 - `veri/ornek_testler.json` içindeki 5 yol ve 2 rota örneği testlerde her seferinde denetlenir.
+
+## Modül 3: Docker ile çalıştırma
+
+Docker, bir uygulamayı ve ihtiyaç duyduğu Python paketlerini bir arada çalıştırır. Docker Compose, çekirdek ve ajanı tek komutla yönetir. Docker ve Compose kuruluysa proje klasöründe çalıştır:
+
+```sh
+docker compose up
+```
+
+`.env` dosyası isteğe bağlıdır. Kod değişikliğinden sonra görüntüyü yeniden hazırlamak için `docker compose up --build` kullan.
+
+```text
+Tarayıcı → http://localhost:8000 → çekirdek → yol ve hava verisi
+Soru     → http://localhost:8001 → ajan → http://cekirdek:8000
+```
+
+Her servis kendi `/health` adresine Python ile istek göndererek çalışıp çalışmadığını kontrol eder. Compose, ajanı başlatmadan önce çekirdeğin bu kontrolü geçmesini bekler.
+
+Ortam değişkenleri, program açılırken verilen ayarlardır. Değerleri değiştirmek için `.env.ornek` dosyasını `.env` adıyla kopyalayabilirsin. Gerçek anahtarları yerel `.env` dosyanda tut.
+
+| Ayar | Kim kullanır? | Varsayılan ve görevi |
+|---|---|---|
+| `SERVIS_ANAHTARI` | İkisi de | `gelistirme-anahtari`. İki servis aynı anahtarı kullanır. |
+| `HAVA_KAYNAGI` | Çekirdek | `veri/hava.json`. Çekirdeğin çalıştığı ortam içindeki hava dosyası. |
+| `CEKIRDEK_ADRESI` | Ajan | `http://cekirdek:8000`. Compose bu adresi ayarlar. |
+| `YAPAY_ZEKA_ANAHTARI` | Ajan | İsteğe bağlı. Dış yapay zekâ hizmetinin anahtarı. |
+| `YAPAY_ZEKA_ADRESI` | Ajan | İsteğe bağlı. Dış yapay zekâ hizmetinin adresi. |
+| `YAPAY_ZEKA_MODELI` | Ajan | İsteğe bağlı. Dış yapay zekâ hizmetinde kullanılacak model. |
+
+Örnek soru “Dereboyu'ndan saat 03.00'te 4×4 ile hangi hastaneye gidebilirim?” Ajana şöyle sorulur:
+
+```sh
+curl -X POST http://localhost:8001/soru \
+  -H 'Content-Type: application/json' \
+  -d '{"soru":"Dereboyu’ndan saat 03.00’te 4x4 ile hangi hastaneye gidebilirim?"}'
+```
+
+Ajan soruyu anlar, sayıları çekirdekten alır, sonra gerekçeyi yazar. Yapay zekâ anahtarı yoksa soruyu yazılı kurallarla çözer. Hava verisi alınamazsa cevapta `hava_verisi` alanı "son bilinen veri" olur ve alındığı saati yazar.
 
 ## Kurulum ve çalıştırma
 

@@ -1,13 +1,13 @@
 """API uçları ve web sayfası. Burada iş kuralı yok, sadece sorgular.py çağrılır."""
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import ice_aktar, sorgular
+from . import ic_servis, ice_aktar, sorgular
 from .veritabani import KOK
 
 
@@ -36,6 +36,20 @@ async def eksik_alan(_, hata):
     # FastAPI eksik veya bozuk gövdede 422 döndürür, görev 400 istiyor.
     alanlar = ", ".join(str(h["loc"][-1]) for h in hata.errors())
     return JSONResponse({"hata": f"Eksik veya hatalı alan: {alanlar}"}, status_code=400)
+
+
+@app.exception_handler(HTTPException)
+async def http_hatasi(_, hata):
+    return JSONResponse({"hata": hata.detail}, status_code=hata.status_code)
+
+
+# ---------- Servis ----------
+@app.get("/health")
+def saglik():
+    return {"durum": "calisiyor", "servis": "cekirdek"}
+
+
+app.include_router(ic_servis.uclar)  # ajan servisinin uçları, anahtar ister
 
 
 # ---------- Yerleşimler ----------

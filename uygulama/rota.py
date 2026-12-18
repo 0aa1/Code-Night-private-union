@@ -55,3 +55,17 @@ def yedek_rotalar(yerler, yollar, ana_rota):
 def yedeksiz_yollar(yerler, yollar, ana_rota):
     """En iyi rotada, kapanınca hastaneye ulaşımı tamamen kesen yollar."""
     return [yol_id for yol_id in ana_rota["yollar"] if kapatip_ara(yerler, yollar, ana_rota, [yol_id])["hastane"] is None]
+
+
+def engelleyen_yollar(yerler, yollar, ana_rota):
+    """Aracın giremediği, rotanın uğradığı yerlere bağlı yollar.
+
+    Hiç rota yoksa aracın gidebildiği bütün yerlere bakılır: çıkışı kapatan yollar bunlardır.
+    """
+    gecilen = GECILEN_DURUMLAR[ana_rota["arac"]]
+    gidilen_yerler = ana_rota["duraklar"]
+    if not gidilen_yerler:
+        acik_ag = hesap.ag_kur(yerler, [yol for yol in yollar if yol["durum"] in gecilen])
+        gidilen_yerler = hesap.mesafeler(acik_ag, ana_rota["kaynak"])
+    return [yol for yol in yollar if yol["durum"] not in gecilen
+            and (yol["baslangic"] in gidilen_yerler or yol["bitis"] in gidilen_yerler)]

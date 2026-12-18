@@ -4,6 +4,7 @@ Elle çalıştırmak için: python -m uygulama.ice_aktar
 Tekrar çalıştırmak güvenlidir: yetkilinin değiştirdiği yol durumları ve geçmiş korunur.
 """
 import json
+from datetime import datetime, timezone
 
 from .veritabani import DURUMLAR, KOK, TIPLER, baglan, tablolari_kur
 
@@ -16,9 +17,9 @@ def dosyalari_oku():
     return merkezler + koyler, yollar
 
 
-def havayi_oku():
+def havayi_oku(dosya=KOK / "veri" / "hava.json"):
     """Saati ayrı alana çıkarır: "2027-01-15T05:00" → 5"""
-    kayitlar = json.loads((KOK / "veri" / "hava.json").read_text(encoding="utf-8"))
+    kayitlar = json.loads(dosya.read_text(encoding="utf-8"))
     return [{**k, "saat": int(k["zaman"][11:13])} for k in kayitlar]
 
 
@@ -56,6 +57,16 @@ def veriyi_denetle(yerlesimler, yollar):
     return sorunlar, uyarilar
 
 
+def havayi_yaz(vt, hava):
+    for h in hava:
+        vt.execute(
+            "INSERT OR REPLACE INTO hava (ilce, saat, zaman, kar_cm, ruzgar_kmh, sicaklik_c) VALUES (?, ?, ?, ?, ?, ?)",
+            (h["ilce"], h["saat"], h["zaman"], h["kar_cm"], h["ruzgar_kmh"], h["sicaklik_c"]),
+        )
+    simdi = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    vt.execute("INSERT OR REPLACE INTO hava_alimi (id, zaman) VALUES (1, ?)", (simdi,))
+
+
 def aktar():
     yerlesimler, yollar = dosyalari_oku()
     hava = havayi_oku()
@@ -87,11 +98,7 @@ def aktar():
                 (y["id"], y["baslangic"], y["bitis"], y["uzunluk_km"], y["tip"],
                  y["en_yuksek_rakim_m"], y["hava_bolgesi"], y["durum"]),
             )
-        for h in hava:
-            vt.execute(
-                "INSERT OR REPLACE INTO hava (ilce, saat, zaman, kar_cm, ruzgar_kmh, sicaklik_c) VALUES (?, ?, ?, ?, ?, ?)",
-                (h["ilce"], h["saat"], h["zaman"], h["kar_cm"], h["ruzgar_kmh"], h["sicaklik_c"]),
-            )
+        havayi_yaz(vt, hava)
     return len(yerlesimler), len(yollar), uyarilar
 
 
