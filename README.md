@@ -73,7 +73,15 @@ curl -X POST http://localhost:8001/soru \
 
 Haritadaki "Sor" sekmesinden de ajana soru sorulabilir. Docker kullanmadan çalıştırmak için ikinci bir pencerede ajanı da açın: `python -m uvicorn ajan.main:app --port 8001`.
 
-Ajan soruyu anlar, sayıları çekirdekten alır, sonra gerekçeyi yazar. Yapay zekâ anahtarı yoksa soruyu yazılı kurallarla çözer. Hava verisi alınamazsa cevapta `hava_verisi` alanı "son bilinen veri" olur ve alındığı saati yazar.
+Ajan soruyu anlar, sayıları çekirdekten alır, sonra gerekçeyi yazar. Cevapta yedek rotaları, yedeği olmayan yolları ve soruyu nasıl anladığını (`anlasilan`) da yazar. Yapay zekâ anahtarı varsa kuralların çözemediği cümlede yapay zekâdan köy, saat ve araç önerisi alır, öneriyi denetler. Anahtar yoksa soruyu yazılı kurallarla çözer. Hava verisi alınamazsa cevapta `hava_verisi` alanı "son bilinen veri" olur ve alındığı saati yazar.
+
+Google Gemini kullanmak için anahtarı https://aistudio.google.com adresinden alıp `.env` dosyasına yazın, ajanı yeniden başlatın. Anahtar GitHub'a gitmez.
+
+```
+YAPAY_ZEKA_ANAHTARI=(kendi anahtarınız)
+YAPAY_ZEKA_ADRESI=https://generativelanguage.googleapis.com/v1beta/openai
+YAPAY_ZEKA_MODELI=gemini-3.8-flash
+```
 
 ## Kurulum ve çalıştırma
 

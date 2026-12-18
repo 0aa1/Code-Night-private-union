@@ -63,3 +63,12 @@ def test_3_5_modul2_veritabaninda_alinma_zamani_yoksa_da_cokmez(istemci, monkeyp
     with veritabani.baglan() as vt:
         vt.execute("DELETE FROM hava_alimi")
     assert "bilinmiyor" in karar(istemci, "K06", "4x4", 10)["hava_verisi"]
+
+
+def test_yedekler_rota_ekraniyla_ayni(istemci):
+    for yer in istemci.get("/api/yerlesimler").json():
+        for saat in (3, 12):
+            ekran = istemci.get("/api/rota", params={"kaynak": yer["id"], "arac": "4x4", "saat": saat}).json()
+            sonuc = karar(istemci, yer["id"], "4x4", saat)
+            assert [y["yollar"] for y in sonuc["yedekler"]] == [y["yollar"] for y in ekran["yedekler"]]
+            assert sonuc["yedeksiz_yollar"] == ekran["yedeksiz_yollar"]

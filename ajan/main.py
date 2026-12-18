@@ -79,6 +79,14 @@ def yol_gerekcesi(yol):
     return f'{yol["id"]} {durum} (skor {yol["puan"]}): {neden}.'
 
 
+def yedek_gerekcesi(karar):
+    """Yedek rotaları ve yedeği olmayan yolları yazar. Hepsi çekirdekten hazır gelir."""
+    satirlar = [f'Yedek rota: {y["hastane_ad"]}, maliyet {sade(y["maliyet"])}, yollar {", ".join(y["yollar"])}.' for y in karar.get("yedekler", [])]
+    if karar.get("yedeksiz_yollar"):
+        satirlar.append(f'Yedeği olmayan yol: {", ".join(karar["yedeksiz_yollar"])}. Kapanırsa hastaneye ulaşım kesilir.')
+    return satirlar
+
+
 def karari_acikla(soru, karar, varsayilan_arac):
     if karar["sonuc"] == "ULAŞILAMAZ":
         cevap = "Bu araçla seçilen saatte hiçbir hastaneye ulaşılamaz."
@@ -87,13 +95,17 @@ def karari_acikla(soru, karar, varsayilan_arac):
     else:
         raise ValueError("Çekirdek bilinmeyen rota sonucu döndürdü")
     gerekce = ["Araç belirtilmediği için ambulans (4x4) seçildi."] if varsayilan_arac else []
+    if karar["sonuc"] == "ULAŞILDI" and not karar["yollar"]:
+        gerekce.append("Başlangıç yerinde hastane var, yola çıkmak gerekmiyor.")
     gerekce.extend(yol_gerekcesi(yol) for yol in karar["rota_yollari"])
     gerekce.extend(f"Engel: {yol_gerekcesi(yol)}" for yol in karar["engelleyen_yollar"])
+    gerekce.extend(yedek_gerekcesi(karar))
     return {
         "soru": soru,
         "cevap": cevap,
         "rota": karar["yollar"],
         "gerekce": gerekce,
+        "yedek_rotalar": karar.get("yedekler", []),
         "hava_verisi": karar["hava_verisi"],
     }
 
@@ -118,6 +130,8 @@ def sor(istek: Request, veri: Soru, istemci: httpx.Client = Depends(http_istemci
         sorgu = {"kaynak": kaynak, "arac": arac or "4x4", "saat": saat}
         karar = cekirdek_getir(istemci, "/ic/karar", istek_no, sorgu)
         cevap = karari_acikla(veri.soru, karar, varsayilan_arac=arac is None)
+        kaynak_ad = next(yer["ad"] for yer in yerlesimler if yer["id"] == kaynak)
+        cevap["anlasilan"] = f"{kaynak_ad}, saat {saat:02}:00, {sorgu['arac']}"  # yanlış anladıysa soran kişi görsün
         gunluk.info("[%s] Karar açıklandı: %s", istek_no, karar["sonuc"])
         return cevap
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as hata:

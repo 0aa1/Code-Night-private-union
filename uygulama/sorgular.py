@@ -176,6 +176,8 @@ def karar_bilgisi(kaynak, arac, saat):
         "sonuc": ana_rota["sonuc"], "hastane_ad": ana_rota["hastane_ad"], "maliyet": ana_rota["maliyet"], "yollar": ana_rota["yollar"],
         "rota_yollari": [yollar[yol_id] for yol_id in ana_rota["yollar"]],
         "engelleyen_yollar": rota.engelleyen_yollar(yerler, list(yollar.values()), ana_rota),
+        "yedekler": [{alan: yedek[alan] for alan in ("hastane_ad", "maliyet", "yollar")} for yedek in ana_rota["yedekler"]],
+        "yedeksiz_yollar": ana_rota["yedeksiz_yollar"],
     }
 
 
