@@ -110,6 +110,7 @@ const sekmeler = [
   sekmeYap("Yollar", el("div", { role: "tabpanel", "aria-label": "Yollar" }, yolFormu, yolListesi), true),
   sekmeYap("Yerleşimler", el("div", { role: "tabpanel", "aria-label": "Yerleşimler" }, yerlesimFormu, yerlesimListesi), false),
   sekmeYap("Rota", rotaPaneli, false), // rota.js hazırlar
+  sekmeYap("Küreme", kuremePaneli, false), // kureme.js hazırlar
   sekmeYap("Sor", sorPaneli, false), // sor.js hazırlar
 ];
 document.querySelector("#listeler").append(

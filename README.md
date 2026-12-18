@@ -83,6 +83,20 @@ YAPAY_ZEKA_ADRESI=https://generativelanguage.googleapis.com/v1beta/openai
 YAPAY_ZEKA_MODELI=gemini-3.8-flash
 ```
 
+## İstenenlerin dışında eklediklerimiz
+
+| Ekstra | Ne işe yarar | Nerede |
+|---|---|---|
+| **Küreme önceliği** | O saatte kaç kişinin hastaneye ulaşamadığını, hangi yol açılırsa en çok kişinin kavuşacağını ve hangi yolun açık tutulması gerektiğini sıralar | "Küreme" sekmesi, `GET /api/ulasim/kureme-onceligi?saat=05`, `uygulama/hesap.py` |
+| **Yedek rotalar** | En iyi rotadan sonraki iki rotayı ve kapanırsa ulaşımı kesecek yolları gösterir. Ajan da söyler | "Rota" sekmesi, `uygulama/rota.py` |
+| **Haritadan ajana soru** | Soru ekrandan sorulur, cevabın yanında ajanın ne anladığı yazar | "Sor" sekmesi, `web/sor.js` |
+| **Kanıtlı yapay zekâ** | Yapay zekâ önerisini sorudaki hangi sözden çıkardığını göstermezse öneri reddedilir | `ajan/cozumleyici.py` |
+| **Geceyi oynat** | 24 saati sırayla oynatır, yolların kapanıp açılması izlenir | Saat çubuğu, `web/saat.js` |
+| **3D arazi ve uydu görünümü** | Dağlar yükselir, zemine gerçek uydu fotoğrafı gelir, ambulans rotada ilerler | Haritadaki düğmeler, `web/harita.js`, `web/rota-cizim.js` |
+| **Gerçek yol güzergâhları** | 21 yol düz çizgi değil, gerçek yolun kıvrımlarını izler | `web/yol-cizimleri.json` |
+| **Bozuk veri raporu** | Hatalı dosyada çökmez, bütün sorunları listeler, eldeki veriye dokunmaz | `uygulama/veri_denetle.py` |
+| **Komut satırı hesap aracı** | Veritabanına dokunmadan "şu yol kapansa" denemesi yapar | `python -m uygulama.hesap --help` |
+
 ## Kurulum ve çalıştırma
 
 Python 3.10 veya üstü gerekir.

@@ -103,6 +103,11 @@ def rota(kaynak: str, arac: str, saat: str):
 
 
 # ---------- Ulaşım ----------
+@app.get("/api/ulasim/kureme-onceligi")
+def kureme_onceligi(saat: str):
+    return sorgular.kureme_onceligi(saat)
+
+
 @app.get("/api/ulasim/kesilen-koyler")
 def kesilen_koyler():
     return sorgular.ulasimi_kesilen_koyler()

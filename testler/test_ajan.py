@@ -271,3 +271,14 @@ def test_hastanesi_olan_yerde_gerekce_bos_kalmaz(sahte_servis):
     istemci, _, yanitlar = sahte_servis
     yanitlar["/ic/karar"] = {**yanitlar["/ic/karar"], "maliyet": 0, "yollar": [], "rota_yollari": []}
     assert "Başlangıç yerinde hastane var" in istemci.post("/soru", json={"soru": SORU}).json()["gerekce"][0]
+
+
+@pytest.mark.parametrize("metin, beklenen", [
+    ("ikindi 4'te", 16), ("akşam üzeri 5'te", 17), ("saat 11 gece", 23), ("saat 23:00 gece", 23), ("gece vardiyası, saat 03:00'te", 3),
+])
+def test_3_2_gun_donemi_saatten_sonra_da_soylenebilir(metin, beklenen):
+    assert cozumleyici.saat_adaylari(cozumleyici.sadelestir(metin)) == {beklenen}
+
+
+def test_3_2_dort_ceker_olmayan_arac_standarttir():
+    assert cozumleyici.kuralli_cozumle("Taşlıyamaç'tan 4x4 olmayan araçla saat 12'de", YERLESIMLER) == ("K06", 12, "standart")

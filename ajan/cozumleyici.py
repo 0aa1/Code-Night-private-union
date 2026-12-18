@@ -10,7 +10,7 @@ import httpx
 
 
 SAAT_DESENI = re.compile(
-    r"(?<![\w:.])(?:(?P<donem>sabah|gece|aksam|ogleden sonra|oglen|ogle)(?:\s+saat)?\s+|(?P<etiket>saat)\s+)?"
+    r"(?<![\w:.])(?:(?P<donem>sabah|gece|aksam uzeri|aksam|ikindi|ogleden sonra|oglen|ogle)(?:\s+saat)?\s+|(?P<etiket>saat)\s+)?"
     r"(?P<saat>[0-9]{1,2})(?:[:.](?P<dakika>[0-9]{2}))?(?P<ek>'?(?:da|de|ta|te))?(?![\w:]|\.[0-9])"
 )
 BIRLER = ["sifir", "bir", "iki", "uc", "dort", "bes", "alti", "yedi", "sekiz", "dokuz"]
@@ -56,11 +56,17 @@ def yaziyla_saati_rakama_cevir(metin):
     return metin
 
 
+def donem_bul(metin):
+    """Cümlede tek bir gün dönemi geçiyorsa onu döndürür."""
+    donemler = set(re.findall(r"\b(gece|aksam|ikindi|ogleden sonra)\b", metin))
+    return donemler.pop() if len(donemler) == 1 else None
+
+
 def yirmi_dort_saate_cevir(donem, saat):
     """"gece 11" 23'tür, "gece 3" 3'tür. "öğleden sonra 2" 14'tür."""
     if donem == "gece":
         return saat + 12 if 8 <= saat <= 11 else 0 if saat == 12 else saat
-    if donem == "aksam":
+    if donem in ("aksam", "aksam uzeri", "ikindi"):
         return saat + 12 if 1 <= saat <= 11 else saat
     if donem in ("ogle", "oglen", "ogleden sonra"):
         return saat + 12 if 1 <= saat <= 6 else saat
@@ -75,6 +81,8 @@ def saat_adaylari(metin):
         saat = int(saat)
         if not (donem or etiket or dakika or ek) or saat > 23 or (dakika and int(dakika) > 59):
             continue
+        if not donem and not dakika:  # "saat 11 gece": dönem saatten sonra da söylenebilir
+            donem = donem_bul(metin)
         saatler.add(yirmi_dort_saate_cevir(donem, saat))
     return saatler
 
@@ -93,7 +101,7 @@ def kuralli_cozumle(soru, yerlesimler, oneriler=(None, None, None), kanitli=(Fal
     metin = sadelestir(soru)
     yerler = yer_eslesmeleri(metin, yerlesimler)
     kaynaklar = [yer for yer, cikis in yerler.items() if cikis] or list(yerler)
-    araclar = {ARACLAR[arac] for arac in ARAC_DESENI.findall(metin)}
+    araclar = {ARACLAR[arac] for arac in ARAC_DESENI.findall(metin.replace("4x4 olmayan", "standart"))}
     # Öneriler modelle_cozumle içinde denetlendi: köy listede var, saat 0-23, araç iki seçenekten biri.
     return (
         tek_aday(kaynaklar, oneriler[0], kanitli[0]),
