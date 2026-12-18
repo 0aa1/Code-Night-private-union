@@ -1,7 +1,7 @@
 // Herkesin kullandığı yardımcılar. Değiştirmeden önce takıma haber ver.
 const DURUM_ADI = { acik: "Açık", riskli: "Riskli", kapali: "Kapalı" };
 const TIP_ADI = { asfalt: "Asfalt", stabilize: "Stabilize", toprak: "Toprak" };
-const DURUM_RENGI = { acik: "#18804a", riskli: "#e07a10", kapali: "#c0261c" };
+const DURUM_RENGI = { acik: "#3ecb7e", riskli: "#ff9838", kapali: "#ff6257" };
 
 // API'yi çağırır. Örnek: await api("/yollar?durum=kapali")
 // Hata olursa sunucunun Türkçe mesajıyla Error fırlatır.

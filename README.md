@@ -126,7 +126,7 @@ veri/*.json → ice_aktar.py → SQLite → sorgular.py → main.py → web/
                                        risk.py (puan), rota.py (en yakın hastane)
 ```
 
-Teknolojiler: Python, FastAPI, SQLite, JavaScript, MapLibre, OpenStreetMap (OpenFreeMap).
+Teknolojiler: Python, FastAPI, SQLite, JavaScript, MapLibre, OpenStreetMap (OpenFreeMap). Uydu görünümü Sentinel-2 cloudless 2020 fotoğrafıdır (EOX, CC BY-NC-SA 4.0, ticari olmayan kullanım).
 
 ## Haritadaki yol çizgileri
 
