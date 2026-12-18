@@ -1,0 +1,36 @@
+services:
+  cekirdek:
+    build: .
+    command: ["python", "-m", "uvicorn", "uygulama.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      SERVIS_ANAHTARI: ${SERVIS_ANAHTARI:-gelistirme-anahtari}
+      HAVA_KAYNAGI: ${HAVA_KAYNAGI:-veri/hava.json}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  ajan:
+    build: .
+    command: ["python", "-m", "uvicorn", "ajan.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      cekirdek:
+        condition: service_healthy
+    environment:
+      SERVIS_ANAHTARI: ${SERVIS_ANAHTARI:-gelistirme-anahtari}
+      CEKIRDEK_ADRESI: http://cekirdek:8000
+      YAPAY_ZEKA_ANAHTARI: ${YAPAY_ZEKA_ANAHTARI:-}
+      YAPAY_ZEKA_ADRESI: ${YAPAY_ZEKA_ADRESI:-}
+      YAPAY_ZEKA_MODELI: ${YAPAY_ZEKA_MODELI:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
