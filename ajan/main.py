@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import httpx
 from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -13,6 +14,8 @@ from .cozumleyici import cozumle
 
 
 app = FastAPI(title="Kış Kalkanı Ajanı")
+# Haritadaki "Sor" sekmesi 8000'den gelir. Tarayıcı başka porta ancak bu izinle sorabilir.
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:8000", "http://127.0.0.1:8000"], allow_methods=["POST"], allow_headers=["Content-Type"])
 gunluk = logging.getLogger("uvicorn.error.ajan")
 DURUM_ADLARI = {"acik": "açık", "riskli": "riskli", "kapali": "kapalı"}
 ETKENLER = (

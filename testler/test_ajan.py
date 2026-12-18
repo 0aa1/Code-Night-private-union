@@ -202,6 +202,8 @@ def test_model_eksik_bilgiyi_uyduramaz(sahte_servis, monkeypatch):
 @pytest.mark.parametrize("metin, beklenen", [
     ("gece 11'de", 23), ("gece 3'te", 3), ("gece 12'de", 0), ("gece yarısı", 0), ("akşam 8'de", 20),
     ("öğlen 2'de", 14), ("öğleden sonra 3'te", 15), ("öğle 12'de", 12), ("saat 03.00'te", 3), ("22:00'de", 22),
+    ("saat üçte", 3), ("saat on birde", 11), ("gece on birde", 23), ("akşam sekizde", 20), ("saat yirmi üçte", 23),
+    ("sabah beş buçukta", 5), ("saat on", 10), ("gece birde", 1),
 ])
 def test_3_2_saat_soyleyisleri(metin, beklenen):
     assert cozumleyici.saat_adaylari(cozumleyici.sadelestir(metin)) == {beklenen}
@@ -216,3 +218,15 @@ def test_3_2_gerekcedeki_puanlarin_toplami_skora_esittir():
            "etkenler": {"yol_tipi": 2, "rakim": 1, "gece": 1, "camur": 1}}
     metin = ajan_main.yol_gerekcesi(yol)
     assert sum(int(p) for p in re.findall(r"\+(\d)", metin)) == yol["puan"]
+
+
+def test_3_2_ambulans_sayisi_saat_sanilmaz():
+    assert cozumleyici.saat_adaylari("gece bir ambulans") == set()
+    assert cozumleyici.saat_adaylari("gece iki ambulans") == set()
+
+
+def test_haritadaki_sor_sekmesi_ajana_sorabilir():
+    izin = {"Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"}
+    with TestClient(app) as istemci:
+        assert istemci.options("/soru", headers={**izin, "Origin": "http://localhost:8000"}).status_code == 200
+        assert istemci.options("/soru", headers={**izin, "Origin": "http://baska-site.com"}).status_code == 400

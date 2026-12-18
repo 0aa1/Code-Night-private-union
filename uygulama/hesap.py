@@ -8,6 +8,8 @@ Bizim denemelerimizin durduğu veritabanına bakmaz, o yüzden sonuç bozulmaz.
   python -m uygulama.hesap rota K08 M --kapatma veri/S1_kapatma_listesi.json
   python -m uygulama.hesap kesilen --kapat Y13 Y15
   python -m uygulama.hesap kritik
+  python -m uygulama.hesap hastane K15 --saat 5     o saatin havasıyla, riskli yol 1,5 kat sayılır
+  python -m uygulama.hesap yol Y22 --saat 12        yolun o saatteki puanı ve durumu
 Riskli yollar geçilir sayılır. Geçilmesin isteniyorsa --risklisiz ekle.
 """
 import argparse
@@ -15,7 +17,7 @@ import heapq
 import json
 from pathlib import Path
 
-from . import ice_aktar
+from . import ice_aktar, risk
 
 
 # ---------- Veri ----------
@@ -31,6 +33,13 @@ def temiz_veri(kapatma_dosyalari=(), kapat=()):
         if yol["id"] in kapanacak:
             yol["durum"] = "kapali"
     return {y["id"]: y for y in yerlesimler}, yollar
+
+
+def saate_gore(yollar, saat):
+    """Her yola o saatin havasıyla puan ve durum verir. Riskli yolun uzunluğu 1,5 kat sayılır."""
+    hava = {k["ilce"]: {**k, "saat": saat} for k in ice_aktar.havayi_oku() if int(k["zaman"][11:13]) == saat}
+    sonuc = [risk.yolu_degerlendir(yol, hava[yol["hava_bolgesi"]]) for yol in yollar]
+    return [{**yol, "uzunluk_km": yol["uzunluk_km"] * (1.5 if yol["durum"] == "riskli" else 1)} for yol in sonuc]
 
 
 def ag_kur(yerler, yollar, riskli_gecilir=True):
@@ -116,24 +125,33 @@ def kritik_yollar(yerler, yollar, riskli_gecilir=True):
 # ---------- Komut satırı ----------
 def main(argumanlar=None):
     okuyucu = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    okuyucu.add_argument("islem", choices=["rota", "hastane", "hastaneler", "kesilen", "kritik"])
+    okuyucu.add_argument("islem", choices=["yol", "rota", "hastane", "hastaneler", "kesilen", "kritik"])
     okuyucu.add_argument("yerler", nargs="*")
     okuyucu.add_argument("--kapatma", nargs="*", default=[], help="kapatma listesi dosyaları")
     okuyucu.add_argument("--kapat", nargs="*", default=[], help="ayrıca kapatılacak yollar")
-    okuyucu.add_argument("--risklisiz", action="store_true", help="riskli yollar geçilmesin")
+    okuyucu.add_argument("--risklisiz", action="store_true", help="riskli yollar geçilmesin (standart araç)")
+    okuyucu.add_argument("--saat", type=int, choices=range(24), metavar="0-23", help="o saatin havasıyla hesapla")
     a = okuyucu.parse_args(argumanlar)
     yerler, yollar = temiz_veri(a.kapatma, a.kapat)
+    if a.islem == "yol" and a.saat is None:
+        okuyucu.error("yol için --saat gerekli")
+    if a.saat is not None:
+        yollar = saate_gore(yollar, a.saat)
+    birim = "km" if a.saat is None else "maliyet"
     ag = ag_kur(yerler, yollar, not a.risklisiz)
     adli = lambda y: f"{y} {yerler[y]['ad']}"  # noqa: E731
 
     def yaz(baslik, r):
         if r is None:
             return print(f"{baslik}: ULAŞIM YOK")
-        print(f"{baslik}: {r['km']} km, {' > '.join(map(adli, r['duraklar']))} ({', '.join(r['yollar']) or 'yol gerekmiyor'})")
+        print(f"{baslik}: {r['km']:g} {birim}, {' > '.join(map(adli, r['duraklar']))} ({', '.join(r['yollar']) or 'yol gerekmiyor'})")
         if r.get("berabere"):
             print(f"  DİKKAT, aynı uzaklıkta başka hastane de var: {', '.join(map(adli, r['berabere']))}")
 
-    if a.islem == "rota":
+    if a.islem == "yol":
+        for yol in (y for y in yollar if y["id"] in a.yerler):
+            print(f"{yol['id']}: {yol['puan']} puan, {yol['durum']} {({ad: p for ad, p in yol['etkenler'].items() if p})}")
+    elif a.islem == "rota":
         yaz("Rota", rota(ag, *a.yerler))
     elif a.islem == "hastane":
         for y in a.yerler:

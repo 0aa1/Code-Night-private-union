@@ -71,6 +71,8 @@ curl -X POST http://localhost:8001/soru \
   -d '{"soru":"Dereboyu’ndan saat 03.00’te 4x4 ile hangi hastaneye gidebilirim?"}'
 ```
 
+Haritadaki "Sor" sekmesinden de ajana soru sorulabilir. Docker kullanmadan çalıştırmak için ikinci bir pencerede ajanı da açın: `python -m uvicorn ajan.main:app --port 8001`.
+
 Ajan soruyu anlar, sayıları çekirdekten alır, sonra gerekçeyi yazar. Yapay zekâ anahtarı yoksa soruyu yazılı kurallarla çözer. Hava verisi alınamazsa cevapta `hava_verisi` alanı "son bilinen veri" olur ve alındığı saati yazar.
 
 ## Kurulum ve çalıştırma
@@ -117,6 +119,8 @@ Kullanılmayan filtreyi adrese hiç yazmayın. Hatalar `{"hata": "açıklama"}` 
 ## Nasıl çalışıyor
 
 ```
+Soru → ajan/ → /ic/karar (anahtarlı) → sorgular.py
+
 veri/*.json → ice_aktar.py → SQLite → sorgular.py → main.py → web/
               denetler, yazar          ↑             API       ekran
                                        risk.py (puan), rota.py (en yakın hastane)
@@ -162,7 +166,7 @@ Veride sadece yolların iki ucu var. Çizgiler `web/yol-cizimleri.json` dosyası
 | 2.6 | Git dalları ve Pull Request | GitHub: `main`, `dev`, `feature/*` | |
 | 2.7 | Her push'ta otomatik test | `.github/workflows/testler.yml` | |
 | 3.1 | İki servis ve ortak anahtar | `uygulama/ic_servis.py`, `ajan/main.py` | `GET /ic/karar` (`X-Servis-Anahtari` başlığı ister) |
-| 3.2 | Soruyu çözüp gerekçeli cevap verme | `ajan/cozumleyici.py`, `ajan/main.py` | `POST :8001/soru` |
+| 3.2 | Soruyu çözüp gerekçeli cevap verme | `ajan/cozumleyici.py`, `ajan/main.py`, `web/sor.js` | `POST :8001/soru` |
 | 3.3 | Sayılar sadece motordan | `uygulama/sorgular.py` (`karar_bilgisi`), `ajan/main.py` | `GET /ic/karar` |
 | 3.4 | Tek komut, sağlık ve adım kaydı | `docker-compose.yml`, `Dockerfile`, `ajan/main.py` | `docker compose up`, `GET :8000/health`, `GET :8001/health` |
 | 3.5 | Hava alınamazsa son bilinen veri | `uygulama/hava_kaynagi.py` | `POST :8001/soru` cevabındaki `hava_verisi` |
