@@ -1,6 +1,6 @@
 // Kişi 2: harita, yol detayı ve durum değiştirme. Görev: gorevler/kisi-2-harita.md
 // Zemin (arazi, göl, sokaklar, binalar) OpenStreetMap'ten hazır gelir. Bizim 30 yol ve yerleşimler üstüne çizilir.
-// Yolların çizgileri yol-cizimleri.json'da durur. Sadece görünüm içindir: risk ve rota, verideki uzunluk_km ile hesaplanır.
+// Yolların çizgileri bölge klasöründeki yol-cizimleri.json'da durur (/api/yol-cizimleri). Sadece görünüm içindir: risk ve rota, verideki uzunluk_km ile hesaplanır.
 
 const HAREKET_AZ = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ARABA_YOLLARI = ["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service", "track"];
@@ -58,12 +58,16 @@ function haritaStili() {
 async function haritayiAc() {
   const kap = document.querySelector("#harita");
   try {
-    const [yerlesimler, cizimler] = await Promise.all([api("/yerlesimler"), fetch("yol-cizimleri.json").then((cevap) => cevap.json())]);
+    const [yerlesimler, cizimler, yollar] = await Promise.all([api("/yerlesimler"), fetch("/api/yol-cizimleri").then((cevap) => cevap.json()), api("/yollar")]);
     yolCizimleri = cizimler;
     const sinirlar = new maplibregl.LngLatBounds();
     for (const { id, lon, lat } of yerlesimler) {
       yerlesimKonumlari.set(id, [lon, lat]);
       sinirlar.extend([lon, lat]);
+    }
+    // Çizimi olmayan yol iki ucu arasında düz çizgi olarak gösterilir, detayda "temsili" yazar.
+    for (const { id, baslangic, bitis } of yollar) {
+      yolCizimleri[id] ??= { gercek: false, parcalar: [{ kay: 0, cizgi: [yerlesimKonumlari.get(baslangic), yerlesimKonumlari.get(bitis)] }] };
     }
     const yeni = new maplibregl.Map({ container: kap, style: haritaStili(), bounds: sinirlar, fitBoundsOptions: { padding: kap.clientWidth > 700 ? { top: 40, left: 60, right: 150, bottom: 110 } : { top: 60, left: 40, right: 50, bottom: 80 } },
       minZoom: 7.5, maxZoom: 19, maxPitch: 70, attributionControl: { compact: true }, canvasContextAttributes: { antialias: true } });

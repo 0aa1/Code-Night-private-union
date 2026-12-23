@@ -1,10 +1,12 @@
 """Veritabanı bağlantısı ve tablolar (SQLite, tek dosya)."""
 import sqlite3
 from contextlib import contextmanager
-from pathlib import Path
 
-KOK = Path(__file__).resolve().parent.parent
-VERITABANI_YOLU = KOK / "kis_kalkani.db"
+from . import bolge
+
+KOK = bolge.KOK
+# Her bölgenin kendi veritabanı olur, Bitlis'in yol durumları başka bölgeye karışmaz.
+VERITABANI_YOLU = KOK / ("kis_kalkani.db" if bolge.ornek_mi() else f"kis_kalkani_{bolge.klasor().name}.db")
 
 DURUMLAR = ("acik", "riskli", "kapali")
 TIPLER = ("asfalt", "stabilize", "toprak")

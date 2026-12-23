@@ -1,6 +1,8 @@
 # Kış Kalkanı
 
-Bitlis'te kar ve tipi köy yollarını saatler içinde kapatabiliyor. Kış Kalkanı köyleri ve yolları tanıyan, yolların durumunu takip eden bir karar destek sistemidir.
+Kar ve tipi köy yollarını saatler içinde kapatabiliyor. Kış Kalkanı köyleri ve yolları tanıyan, yolların durumunu takip eden ve köyden hastaneye güvenli yolu bulan bir karar destek sistemidir.
+
+Bitlis için yazıldı (CodeNight v2.0 görevi), ama **her bölgede çalışır**: köyler, hastaneler ve yollar OpenStreetMap'ten, rakım ve hava Open-Meteo'dan tek komutla gelir. Bkz. [Kendi bölgende kullanmak](#kendi-bölgende-kullanmak).
 
 **Takım:** Private Union
 
@@ -42,6 +44,45 @@ python -m uvicorn ajan.main:app --port 8001
 6. **3D görünüm** ve **Uydu görünümü** düğmeleri haritanın sağındadır (zemin için internet gerekir).
 
 Testler: `python -m pytest`. Hangi isterin hangi dosyada olduğu en alttaki tablodadır.
+
+## Kendi bölgende kullanmak
+
+Bitlis örneği hazır gelir (`veri/` klasörü). Başka bir yer için kimse elle yol çizmez, tek komut yeter (internet gerekir, anahtar gerekmez):
+
+```
+python -m uygulama.bolge_olustur --ad Hizan --yaricap 20
+```
+
+Bu komut `bolgeler/hizan/` klasörünü kurar:
+
+| Dosya | Nereden | Ne |
+|---|---|---|
+| `yerlesimler.json` | OpenStreetMap | Kasaba ve şehirler ilçe merkezi, köyler köy olur. Hastanesi olan yer hastane sayılır. Nüfus OSM'de yazmıyorsa "bilinmiyor" kalır, uydurulmaz |
+| `yollar.json` | OpenStreetMap | Her yerleşim yol ağı üzerinden en yakın üç komşusuna bağlanır. Uzunluk gerçek yoldan ölçülür. Yüzeyi asfalt, stabilize ya da toprak olarak okunur; yolun dörtte biri toprak ise yol toprak sayılır |
+| `yol-cizimleri.json` | OpenStreetMap | Haritadaki çizgiler gerçek güzergâhı izler |
+| `hava.json` | Open-Meteo | Her ilçe merkezinin seçilen günkü 24 saati: kar, rüzgâr, sıcaklık |
+| `bolge.json` | | Bölgenin adı ve ekranda görünen başlık |
+
+Rakımlar (yerleşimler ve her yolun en yüksek noktası) Open-Meteo'dan gelir. Sonra o bölgeyle çalıştırmak için:
+
+```
+BOLGE_KLASORU=bolgeler/hizan python -m uvicorn uygulama.main:app        (Linux, macOS)
+set BOLGE_KLASORU=bolgeler\hizan && python -m uvicorn uygulama.main:app  (Windows)
+```
+
+Docker ile: `.env` dosyasına `BOLGE_KLASORU=bolgeler/hizan` yazıp `docker compose up --build`.
+
+| Seçenek | Ne |
+|---|---|
+| `--merkez 39.905,41.267` | Ad haritada bulunamazsa ya da başka bir nokta isteniyorsa |
+| `--yaricap 35` | km cinsinden alan (varsayılan 25) |
+| `--tarih 2027-01-15` | Hangi günün havası: tarih, `bugun` ya da `yarin`. Gelecek 16 güne kadar tahmin, geçmiş günler için arşiv kullanılır |
+| `--en-cok-koy 60` | En fazla kaç köy (varsayılan 40, en kalabalıklar alınır) |
+| `--sadece-hava bolgeler/hizan` | Var olan bölgenin sadece havasını yeniler, yol durumlarına dokunmaz |
+
+Her bölgenin kendi veritabanı olur (`kis_kalkani_hizan.db`), Bitlis'teki yol durumları ve geçmiş karışmaz. Kurulan veri bir başlangıçtır: yol tiplerini, nüfusları ve hastaneleri yerel bilgiyle kontrol edin. Komut neyi alamadığını (yol ağına uzak köy, hastanesi olmayan alan, nüfusu bilinmeyen köy) sonunda yazar.
+
+Veri kaynakları: © OpenStreetMap katkıcıları (ODbL), Open-Meteo (CC BY 4.0).
 
 ## Neler yapıyor (Modül 1)
 
@@ -96,7 +137,8 @@ Ortam değişkenleri, program açılırken verilen ayarlardır. Değerleri deği
 | Ayar | Kim kullanır? | Varsayılan ve görevi |
 |---|---|---|
 | `SERVIS_ANAHTARI` | İkisi de | `gelistirme-anahtari`. İki servis aynı anahtarı kullanır. |
-| `HAVA_KAYNAGI` | Çekirdek | `veri/hava.json`. Çekirdeğin çalıştığı ortam içindeki hava dosyası. |
+| `BOLGE_KLASORU` | Çekirdek | `veri` (Bitlis örneği). `bolge_olustur` ile kurulan bölgenin klasörü, örnek `bolgeler/hizan`. |
+| `HAVA_KAYNAGI` | Çekirdek | Boş: bölge klasöründeki `hava.json`. Başka bir hava dosyası verilebilir. |
 | `CEKIRDEK_ADRESI` | Ajan | `http://cekirdek:8000`. Compose bu adresi ayarlar. |
 | `YAPAY_ZEKA_ANAHTARI` | Ajan | İsteğe bağlı. Dış yapay zekâ hizmetinin anahtarı. |
 | `YAPAY_ZEKA_ADRESI` | Ajan | İsteğe bağlı. Dış yapay zekâ hizmetinin adresi. |
@@ -132,9 +174,10 @@ YAPAY_ZEKA_MODELI=gemini-3.8-flash
 | **Kanıtlı yapay zekâ** | Yapay zekâ önerisini sorudaki hangi sözden çıkardığını göstermezse öneri reddedilir | `ajan/cozumleyici.py` |
 | **Geceyi oynat** | 24 saati sırayla oynatır, yolların kapanıp açılması izlenir | Saat çubuğu, `web/saat.js` |
 | **3D arazi ve uydu görünümü** | Dağlar yükselir, zemine gerçek uydu fotoğrafı gelir, ambulans rotada ilerler | Haritadaki düğmeler, `web/harita.js`, `web/rota-cizim.js` |
-| **Gerçek yol güzergâhları** | 21 yol düz çizgi değil, gerçek yolun kıvrımlarını izler | `web/yol-cizimleri.json` |
+| **Gerçek yol güzergâhları** | 21 yol düz çizgi değil, gerçek yolun kıvrımlarını izler | `veri/yol-cizimleri.json` |
 | **Bozuk veri raporu** | Hatalı dosyada çökmez, bütün sorunları listeler, eldeki veriye dokunmaz | `uygulama/veri_denetle.py` |
 | **Komut satırı hesap aracı** | Veritabanına dokunmadan "şu yol kapansa" denemesi yapar | `python -m uygulama.hesap --help` |
+| **Her bölgede çalışır** | Başka bir ilçe ya da şehir tek komutla kurulur: köyler, hastaneler, yollar, rakım ve hava internetten gelir | `python -m uygulama.bolge_olustur --help`, `uygulama/bolge.py` |
 
 ## Kurulum ve çalıştırma
 
@@ -146,6 +189,7 @@ YAPAY_ZEKA_MODELI=gemini-3.8-flash
 | Veriyi tekrar aktarmak | `python -m uygulama.ice_aktar` |
 | Kapatma listesini işlemek | `python -m uygulama.kapatma_aktar veri/S1_kapatma_listesi.json` |
 | Rota ve ulaşım hesapları | `python -m uygulama.hesap --help` |
+| Başka bir bölge kurmak | `python -m uygulama.bolge_olustur --ad Hizan --yaricap 20` |
 
 Veriyi tekrar aktarmak güvenlidir: elle değiştirilen yol durumları ve geçmiş korunur.
 
@@ -164,6 +208,8 @@ Uçları denemek için: http://localhost:8000/docs
 | GET | `/hava?ilce=Hizan&saat=05` | İlçenin o saatteki havası (`/api/hava` da olur) |
 | GET | `/api/rota?kaynak=K06&arac=4x4&saat=07` | En yakın hastane, maliyet, yol listesi, yedek rotalar ve yedeği olmayan yollar. `arac`: 4x4, standart |
 | GET | `/api/ulasim/kesilen-koyler` | Hiçbir hastaneye gidemeyen köyler ve toplam nüfus |
+| GET | `/api/bolge` | Hangi bölgenin verisiyle çalışıldığı (ad, başlık) |
+| GET | `/api/yol-cizimleri` | Haritadaki yol çizgileri |
 
 Kullanılmayan filtreyi adrese hiç yazmayın. Hatalar `{"hata": "açıklama"}` biçiminde döner:
 
@@ -175,7 +221,7 @@ Kullanılmayan filtreyi adrese hiç yazmayın. Hatalar `{"hata": "açıklama"}` 
 ```
 Soru → ajan/ → /ic/karar (anahtarlı) → sorgular.py
 
-veri/*.json → ice_aktar.py → SQLite → sorgular.py → main.py → web/
+bölge/*.json → ice_aktar.py → SQLite → sorgular.py → main.py → web/
               denetler, yazar          ↑             API       ekran
                                        risk.py (puan), rota.py (en yakın hastane)
 ```
@@ -184,11 +230,13 @@ Teknolojiler: Python, FastAPI, SQLite, JavaScript, MapLibre, OpenStreetMap (Open
 
 ## Haritadaki yol çizgileri
 
-Veride sadece yolların iki ucu var. Çizgiler `web/yol-cizimleri.json` dosyasında durur ve bir kez hazırlanmıştır:
+Veride sadece yolların iki ucu var. Bitlis'in çizgileri `veri/yol-cizimleri.json` dosyasında durur ve bir kez hazırlanmıştır:
 
 - 21 yol gerçek güzergâhını izler (OpenStreetMap). Her 10 metrede yön ölçülür, dönen yerlere 2 metrede bir eğri noktası konur.
 - 9 köy yolu temsilidir: gerçek yolun uzunluğu verideki km'ye uymuyor. Var olan köy yollarını izler, yol yoksa dağın eğimine göre kıvrılır. Yol detayında "temsili" yazar.
 - Aynı yolu paylaşan kayıtlar yan yana çizilir, renkleri karışmaz.
+
+Kendi kurulan bölgelerde çizgiler `bolge_olustur` tarafından gerçek yol ağından çıkarılır. Çizimi olmayan yol iki ucu arasında düz çizgiyle gösterilir.
 
 Çizgiler sadece görünüm içindir. Risk ve rota her zaman verideki `uzunluk_km` ile hesaplanır.
 

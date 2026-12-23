@@ -9,11 +9,15 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import bolge
 from .veri_denetle import veriyi_denetle
-from .veritabani import KOK, baglan, tablolari_kur
+from .veritabani import baglan, tablolari_kur
 
 
-def dosyalari_oku(yerlesim_dosyasi=KOK / "veri" / "yerlesimler.json", yol_dosyasi=KOK / "veri" / "yollar.json"):
+def dosyalari_oku(yerlesim_dosyasi=None, yol_dosyasi=None):
+    """Dosya verilmezse seçili bölgenin dosyaları okunur."""
+    yerlesim_dosyasi = yerlesim_dosyasi or bolge.dosya("yerlesimler.json")
+    yol_dosyasi = yol_dosyasi or bolge.dosya("yollar.json")
     veri = json.loads(Path(yerlesim_dosyasi).read_text(encoding="utf-8"))
     yollar = json.loads(Path(yol_dosyasi).read_text(encoding="utf-8"))
     merkezler = [{**m, "tur": "merkez"} for m in veri["merkezler"]]
@@ -21,8 +25,9 @@ def dosyalari_oku(yerlesim_dosyasi=KOK / "veri" / "yerlesimler.json", yol_dosyas
     return merkezler + koyler, yollar
 
 
-def havayi_oku(dosya=KOK / "veri" / "hava.json"):
+def havayi_oku(dosya=None):
     """Saati ayrı alana çıkarır: "2027-01-15T05:00" → 5"""
+    dosya = Path(dosya or bolge.dosya("hava.json"))
     kayitlar = json.loads(dosya.read_text(encoding="utf-8"))
     return [{**k, "saat": int(k["zaman"][11:13])} for k in kayitlar]
 
@@ -52,7 +57,7 @@ def yazi(bulgular):
 def aktar(*dosyalar):
     """Sorun varsa hiçbir şey yazmaz, sorunların hepsini bildirir. Eldeki veri bozulmaz."""
     yerlesimler, yollar = dosyalari_oku(*dosyalar)
-    sorunlar, uyarilar = map(yazi, veriyi_denetle(yerlesimler, yollar))
+    sorunlar, uyarilar = map(yazi, veriyi_denetle(yerlesimler, yollar, bolge.bilgi().get("nufus_bos_olabilir", False)))
     if sorunlar:
         raise ValueError("Veri aktarılmadı:\n- " + "\n- ".join(sorunlar + uyarilar))
     hava = havayi_oku()
