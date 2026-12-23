@@ -216,7 +216,7 @@ def _ulasilamayanlar(yerlesimler, yollar):
                 ulasilan.add(komsu)
                 gidilecek.append(komsu)
     koyler = [y for y in yerlesimler if y["id"] not in ulasilan]
-    return {"koyler": sorted(koyler, key=lambda k: k["id"]), "toplam_nufus": sum(k["nufus"] for k in koyler)}
+    return {"koyler": sorted(koyler, key=lambda k: k["id"]), "toplam_nufus": sum(k["nufus"] or 0 for k in koyler)}
 
 
 def kureme_onceligi(saat):

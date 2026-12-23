@@ -70,3 +70,9 @@ async function ozetiYenile() {
 dinle("durum-degisti", ozetiYenile);
 dinle("saat-degisti", ozetiYenile);
 ozetiYenile();
+
+// Başlıktaki bölge adı: hangi bölgenin verisiyle çalışıldığını sunucu söyler.
+api("/bolge").then(({ baslik }) => {
+  document.querySelector("#bolge-basligi").textContent = baslik;
+  document.title = `Kış Kalkanı · ${baslik}`;
+}).catch(() => {}); // başlık gelmezse sayfa yine çalışır

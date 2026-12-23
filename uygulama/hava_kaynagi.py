@@ -4,15 +4,15 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from . import ice_aktar
-from .veritabani import KOK, baglan
+from . import bolge, ice_aktar
+from .veritabani import baglan
 
 kayit = logging.getLogger("uvicorn.error")
 
 
 def havayi_yenile():
     """Cevaba yazılacak bilgiyi döndürür: "güncel" ya da "son bilinen veri (alınma zamanı ...)"."""
-    dosya = Path(os.environ.get("HAVA_KAYNAGI") or KOK / "veri" / "hava.json")
+    dosya = Path(os.environ.get("HAVA_KAYNAGI") or bolge.dosya("hava.json"))
     try:
         hava = ice_aktar.havayi_oku(dosya)
         sorunlar = ice_aktar.havayi_denetle(hava, ice_aktar.dosyalari_oku()[1])

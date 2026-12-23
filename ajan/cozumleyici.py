@@ -36,9 +36,11 @@ def yer_eslesmeleri(metin, yerlesimler):
 
 
 def yakin_yazilan_yer(metin, yerlesimler):
-    """Ad birebir geçmiyorsa küçük yazım hatasını kabul eder: "derebyundan" Dereboyu'dur. Tek başına "Bitlis" merkezdir."""
+    """Ad birebir geçmiyorsa küçük yazım hatasını kabul eder: "derebyundan" Dereboyu'dur.
+    "... Merkez" adlı yer tek başına da anılabilir: "Bitlis" Bitlis Merkez'dir, "Erzurum" Erzurum Merkez'dir."""
     adlar = {sadelestir(yer["ad"]): yer["id"] for yer in yerlesimler}
-    adlar.update({"bitlis": yer["id"] for yer in yerlesimler if sadelestir(yer["ad"]) == "bitlis merkez"})
+    adlar.update({sadelestir(yer["ad"])[:-len(" merkez")]: yer["id"] for yer in yerlesimler
+                  if sadelestir(yer["ad"]).endswith(" merkez")})
     for kelime in re.findall(r"[a-z]{5,}", metin):
         yakin = get_close_matches(re.sub(r"n?(?:dan|den|tan|ten)$", "", kelime), adlar, n=1, cutoff=0.8)
         if yakin:

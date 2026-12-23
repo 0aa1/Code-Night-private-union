@@ -1,4 +1,4 @@
-// Saat seçici: 15 Ocak 2027 gecesinde bir saat seçilince yollar o saatin havasına göre renklenir.
+// Saat seçici: hava dosyasındaki günün bir saati seçilince yollar o saatin havasına göre renklenir.
 // Seçim ortak.js'deki seciliSaat'te durur, değişince herkese haber verilir.
 const saatYazisi = (saat) => `${String(saat).padStart(2, "0")}:00`;
 

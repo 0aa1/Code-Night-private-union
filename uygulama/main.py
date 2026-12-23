@@ -3,11 +3,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import ic_servis, ice_aktar, sorgular
+from . import bolge, ic_servis, ice_aktar, sorgular
 from .veritabani import KOK
 
 
@@ -17,7 +17,7 @@ async def baslangic(_):
     yield
 
 
-app = FastAPI(title="Kış Kalkanı API", description="Bitlis köy yolları karar destek sistemi", lifespan=baslangic)
+app = FastAPI(title="Kış Kalkanı API", description="Kardan kapanan köy yolları için karar destek sistemi", lifespan=baslangic)
 
 
 # ---------- Hatalar: hepsi {"hata": "..."} biçiminde ----------
@@ -111,6 +111,22 @@ def kureme_onceligi(saat: str):
 @app.get("/api/ulasim/kesilen-koyler")
 def kesilen_koyler():
     return sorgular.ulasimi_kesilen_koyler()
+
+
+# ---------- Bölge ----------
+@app.get("/api/bolge")
+def bolge_bilgisi():
+    """Ekranın başlığı için: hangi bölgenin verisiyle çalışıldığı."""
+    return bolge.bilgi()
+
+
+@app.get("/api/yol-cizimleri")
+def yol_cizimleri():
+    """Haritadaki yol çizgileri. Sadece görünüm içindir, hesaplar verideki uzunluk_km ile yapılır."""
+    dosya = bolge.dosya("yol-cizimleri.json")
+    if not dosya.exists():
+        return {}
+    return FileResponse(dosya, media_type="application/json")
 
 
 # Web sayfası en sonda: /api dışındaki her adres web/ klasöründen gelir.

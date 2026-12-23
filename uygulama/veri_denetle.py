@@ -28,8 +28,10 @@ def tekrar_edenler(kayitlar, ad):
     return [(i, f"aynı numaralı birden fazla {ad} var") for i in sorted({i for i in idler if i and idler.count(i) > 1})]
 
 
-def yerlesim_sorunlari(yer):
-    alanlar = YERLESIM_ALANLARI + (("nufus",) if yer.get("tur") == "koy" else ())
+def yerlesim_sorunlari(yer, nufus_bos_olabilir=False):
+    """Kendi kurulan bölgelerde köyün nüfusu OpenStreetMap'te yazmıyor olabilir: orada boş nüfus uyarıdır."""
+    zorunlu_nufus = yer.get("tur") == "koy" and not (nufus_bos_olabilir and yer.get("nufus") is None)
+    alanlar = YERLESIM_ALANLARI + (("nufus",) if zorunlu_nufus else ())
     return eksik_alanlar(yer, alanlar) + sayi_sorunu(yer, "rakim_m", 0) + sayi_sorunu(yer, "nufus", 0)
 
 
@@ -56,12 +58,20 @@ def rakim_uyarisi(yol, rakimlar):
     return [(yol.get("id"), f"en yüksek noktası {en_yuksek} m yazıyor, ama bağladığı yerleşim {max(uclar)} m'de")]
 
 
-def veriyi_denetle(yerlesimler, yollar):
+def nufus_uyarisi(yer):
+    if yer.get("tur") == "koy" and yer.get("nufus") is None:
+        return [(yer.get("id"), "nüfusu bilinmiyor, kesilen nüfus hesaplarına katılmaz")]
+    return []
+
+
+def veriyi_denetle(yerlesimler, yollar, nufus_bos_olabilir=False):
     """İki liste döndürür: aktarmayı durduran sorunlar ve sadece bildirilen uyarılar."""
     rakimlar = {y.get("id"): y.get("rakim_m") for y in yerlesimler}
     ilceler = {y.get("ilce") for y in yerlesimler}
     sorunlar = tekrar_edenler(yerlesimler, "yerleşim") + tekrar_edenler(yollar, "yol")
-    sorunlar += [(y.get("id"), s) for y in yerlesimler for s in yerlesim_sorunlari(y)]
+    sorunlar += [(y.get("id"), s) for y in yerlesimler for s in yerlesim_sorunlari(y, nufus_bos_olabilir)]
     sorunlar += [(y.get("id"), s) for y in yollar for s in yol_sorunlari(y, set(rakimlar), ilceler)]
     uyarilar = [u for yol in yollar for u in rakim_uyarisi(yol, rakimlar)]
+    if nufus_bos_olabilir:
+        uyarilar += [u for yer in yerlesimler for u in nufus_uyarisi(yer)]
     return sorunlar, uyarilar

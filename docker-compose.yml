@@ -6,7 +6,8 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       SERVIS_ANAHTARI: ${SERVIS_ANAHTARI:-gelistirme-anahtari}
-      HAVA_KAYNAGI: ${HAVA_KAYNAGI:-veri/hava.json}
+      BOLGE_KLASORU: ${BOLGE_KLASORU:-veri}
+      HAVA_KAYNAGI: ${HAVA_KAYNAGI:-}
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
       interval: 5s

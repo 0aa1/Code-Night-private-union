@@ -105,7 +105,7 @@ def kesilen_koyler(yerler, ag):
 
 
 def nufus(yerler, idler):
-    return sum(yerler[y]["nufus"] for y in idler)
+    return sum(yerler[y]["nufus"] or 0 for y in idler)  # bilinmeyen nüfus (kendi kurulan bölgelerde) sayılmaz
 
 
 def kritik_yollar(yerler, yollar, riskli_gecilir=True):
